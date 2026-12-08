@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>StreamTV Live | Televisión en Vivo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+  <style>
+    body { background-color: #09090b; color: #f4f4f5; font-family: system-ui, -apple-system, sans-serif; user-select: none; }
+    /* Scrollbar personalizado ultra fino */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #18181b; }
+    ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #6366f1; }
+    .channel-active { background: linear-gradient(90deg, rgba(99,102,241,0.25) 0%, rgba(24,24,27,0.8) 100%); border-left: 4px solid #6366f1; }
+    .aspect-video-container { position: relative; width: 100%; padding-bottom: 56.25%; background: #000; overflow: hidden; }
+    .aspect-video-container video, .aspect-video-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+  </style>
+</head>
+<body oncontextmenu="return false;">
+
+  <!-- Barra Superior -->
+  <header class="bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800 sticky top-0 z-40 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+        <i class="fa-solid fa-tv text-white"></i>
+      </div>
+      <div>
+        <h1 class="font-bold text-lg tracking-tight leading-none">Stream<span class="text-indigo-500">TV</span></h1>
+        <span class="text-[11px] text-emerald-400 flex items-center gap-1 mt-0.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> EN VIVO
+        </span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button onclick="openSuggestModal()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs sm:text-sm px-3 py-2 rounded-lg border border-zinc-700 transition flex items-center gap-2">
+        <i class="fa-solid fa-plus text-indigo-400"></i>
+        <span>Sugerir Canal</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Publicidad Superior -->
+  <div id="ad-top" class="max-w-7xl mx-auto px-4 pt-3 empty:hidden flex justify-center"></div>
+
+  <!-- Contenedor Principal -->
+  <main class="max-w-7xl mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-5">
+    
+    <!-- Columna Izquierda: Reproductor + Info -->
+    <div class="lg:col-span-8 flex flex-col gap-4">
+      <div class="rounded-xl overflow-hidden border border-zinc-800 shadow-2xl bg-black relative group">
+        <div id="player-wrapper" class="aspect-video-container">
+          <!-- Pantalla de carga inicial -->
+          <div id="player-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-zinc-500 gap-3">
+            <i class="fa-solid fa-circle-notch fa-spin text-3xl text-indigo-500"></i>
+            <p class="text-sm">Cargando señal...</p>
+          </div>
+        </div>
+        <!-- Capa transparente anti-clic derecho sobre video HTML5 -->
+        <div id="video-shield" class="hidden"></div>
+      </div>
+
+    
+      <!-- Barra de información del canal actual y controles rápidos -->
+      <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <img id="current-logo" src="" alt="" class="w-12 h-12 rounded-lg object-contain bg-zinc-950 p-1 border border-zinc-800 hidden">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="current-title" class="font-bold text-lg text-white">Selecciona un canal</h2>
+              <span id="current-category" class="text-[11px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full border border-indigo-500/30 hidden"></span>
+            </div>
+            <p id="current-status" class="text-xs text-zinc-400 mt-0.5">Listo para reproducir</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="prevChannel()" title="Canal Anterior" class="p-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition">
+            <i class="fa-solid fa-backward-step"></i>
+          </button>
+          <button onclick="reloadChannel()" title="Recargar Señal" class="p-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition">
+            <i class="fa-solid fa-rotate-right"></i>
+          </button>
+          <button onclick="nextChannel()" title="Canal Siguiente" class="p-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition">
+            <i class="fa-solid fa-forward-step"></i>
+          </button>
+          <button onclick="toggleFullscreen()" title="Pantalla Completa" class="p-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition">
+            <i class="fa-solid fa-expand"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Publicidad Debajo del Player -->
+      <div id="ad-bottom" class="empty:hidden flex justify-center"></div>
+    </div>
+
+    <!-- Columna Derecha: Lista de Canales -->
+    <div class="lg:col-span-4 bg-zinc-900/80 border border-zinc-800 rounded-xl flex flex-col h-[580px] lg:h-[640px]">
+      <!-- Buscador y Categorías -->
+      <div class="p-3 border-b border-zinc-800 space-y-2.5">
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 text-sm"></i>
+          <input type="text" id="search-input" placeholder="Buscar canal..." class="w-full bg-zinc-950 border border-zinc-800 rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 transition">
+        </div>
+        <div id="category-filters" class="flex gap-1.5 overflow-x-auto pb-1 text-xs">
+          <!-- Se llena dinámicamente -->
+        </div>
+      </div>
+
+      <!-- Contenedor Scrollable de Canales -->
+      <div id="channel-list" class="flex-1 overflow-y-auto divide-y divide-zinc-800/60">
+        <!-- Canales cargados desde Firebase -->
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal: Sugerir un Canal -->
+  <div id="suggest-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="font-bold text-lg flex items-center gap-2">
+          <i class="fa-solid fa-satellite-dish text-indigo-500"></i> Sugerir un Canal
+        </h3>
+        <button onclick="closeSuggestModal()" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+      <form id="suggest-form" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-zinc-400 mb-1">Nombre del Canal *</label>
+          <input type="text" id="sug-name" required placeholder="Ej: Noticias 24" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-zinc-400 mb-1">Categoría</label>
+          <input type="text" id="sug-category" placeholder="Ej: Deportes, Cine, Música..." class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-zinc-400 mb-1">Enlace de la señal (Opcional)</label>
+          <input type="url" id="sug-url" placeholder="https://..." class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-white focus:border-indigo-500 focus:outline-none">
+        </div>
+        <button type="submit" id="sug-submit-btn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 rounded-lg transition mt-2">
+          Enviar Sugerencia
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import { db } from './firebase-config.js';
+    import { collection, onSnapshot, addDoc, query, orderBy, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // Protección básica contra teclas de inspección
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I','J','C'].includes(e.key.toUpperCase())) || (e.ctrlKey && e.key.toUpperCase() === 'U')) {
+        e.preventDefault();
+      }
+    });
+
+    let allChannels = [];
+    let filteredChannels = [];
+    let currentChannelIndex = -1;
+    let activeCategory = 'Todos';
+    let hlsInstance = null;
+
+    // 1. Cargar Publicidad desde Firebase
+    async function loadAds() {
+      try {
+        const adSnap = await getDoc(doc(db, "settings", "ads"));
+        if (adSnap.exists()) {
+          const data = adSnap.data();
+          if (data.topCode) injectAd('ad-top', data.topCode);
+          if (data.bottomCode) injectAd('ad-bottom', data.bottomCode);
+        }
+      } catch (err) { console.error("Error cargando anuncios:", err); }
+    }
+
+    function injectAd(containerId, htmlCode) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = htmlCode;
+      // Ejecutar scripts si el código publicitario contiene etiquetas <script>
+      container.querySelectorAll("script").forEach(oldScript => {
+        const newScript = document.createElement("script");
+        Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
+        newScript.appendChild(document.createTextNode(oldScript.innerHTML));
+        oldScript.parentNode.replaceChild(newScript, oldScript);
+      });
+    }
+
+    // 2. Escuchar Canales en Tiempo Real
+    const qChannels = query(collection(db, "channels"), orderBy("order", "asc"));
+    onSnapshot(qChannels, (snapshot) => {
+      allChannels = [];
+      snapshot.forEach((doc) => {
+        allChannels.push({ id: doc.id, ...doc.data() });
+      });
+      renderCategories();
+      filterAndRenderChannels();
+
+      // Reproducir automáticamente el primer canal al entrar
+      if (currentChannelIndex === -1 && allChannels.length > 0) {
+        playChannel(allChannels[0].id);
+      }
+    });
+
+    // 3. Renderizar Categorías Dinámicas
+    function renderCategories() {
+      const categories = ['Todos', ...new Set(allChannels.map(c => c.category).filter(Boolean))];
+      const container = document.getElementById('category-filters');
+      container.innerHTML = categories.map(cat => `
+        <button onclick="setCategory('${cat}')" class="px-3 py-1 rounded-full whitespace-nowrap transition ${activeCategory === cat ? 'bg-indigo-600 text-white font-medium' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'}">
+          ${cat}
+        </button>
+      `).join('');
+    }
+
+    window.setCategory = (cat) => {
+      activeCategory = cat;
+      renderCategories();
+      filterAndRenderChannels();
+    };
+
+    // 4. Filtrar y Renderizar Lista (Optimizado para muchos canales)
+    document.getElementById('search-input').addEventListener('input', filterAndRenderChannels);
+
+    function filterAndRenderChannels() {
+      const term = document.getElementById('search-input').value.toLowerCase();
+      filteredChannels = allChannels.filter(ch => {
+        const matchesCat = activeCategory === 'Todos' || ch.category === activeCategory;
+        const matchesSearch = ch.name.toLowerCase().includes(term);
+        return matchesCat && matchesSearch;
+      });
+
+      const listEl = document.getElementById('channel-list');
+      if (filteredChannels.length === 0) {
+        listEl.innerHTML = `<div class="p-8 text-center text-zinc-500 text-sm">No se encontraron canales.</div>`;
+        return;
+      }
+
+      const currentId = allChannels[currentChannelIndex]?.id;
+      listEl.innerHTML = filteredChannels.map((ch, idx) => `
+        <div onclick="playChannel('${ch.id}')" class="flex items-center gap-3 p-3 cursor-pointer hover:bg-zinc-800/60 transition ${ch.id === currentId ? 'channel-active' : ''}">
+          <span class="text-xs font-mono text-zinc-500 w-5 text-right">${idx + 1}</span>
+          <img src="${ch.logo || 'https://via.placeholder.com/40/18181b/6366f1?text=TV'}" loading="lazy" class="w-10 h-10 rounded-lg object-contain bg-zinc-950 p-1 border border-zinc-800 shrink-0">
+          <div class="min-w-0 flex-1">
+            <h4 class="text-sm font-medium text-zinc-100 truncate">${ch.name}</h4>
+            <span class="text-[11px] text-zinc-400">${ch.category || 'General'}</span>
+          </div>
+          ${ch.id === currentId ? '<i class="fa-solid fa-volume-high text-indigo-400 text-xs animate-pulse"></i>' : ''}
+        </div>
+      `).join('');
+    }
+
+    // 5. Motor Universal de Reproducción (Ocultando enlaces en DOM)
+    window.playChannel = (channelId) => {
+      const idx = allChannels.findIndex(c => c.id === channelId);
+      if (idx === -1) return;
+      currentChannelIndex = idx;
+      const ch = allChannels[idx];
+
+      // Actualizar UI
+      document.getElementById('current-title').textContent = ch.name;
+      const catEl = document.getElementById('current-category');
+      catEl.textContent = ch.category || 'En Vivo';
+      catEl.classList.remove('hidden');
+      const logoEl = document.getElementById('current-logo');
+      if (ch.logo) { logoEl.src = ch.logo; logoEl.classList.remove('hidden'); } else { logoEl.classList.add('hidden'); }
+      document.getElementById('current-status').textContent = "Conectando transmisión...";
+
+      filterAndRenderChannels();
+
+      const wrapper = document.getElementById('player-wrapper');
+      if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+      wrapper.innerHTML = '';
+
+      const url = ch.url.trim();
+      const type = detectStreamType(url, ch.type);
+
+      if (type === 'hls') {
+        const video = document.createElement('video');
+        video.controls = true;
+        video.autoplay = true;
+        video.playsInline = true;
+        video.setAttribute('controlsList', 'nodownload noplaybackrate');
+        video.disablePictureInPicture = true;
+        wrapper.appendChild(video);
+
+        if (Hls.isSupported()) {
+          hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true });
+          hlsInstance.loadSource(url);
+          hlsInstance.attachMedia(video);
+          hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+            video.play().catch(() => {});
+            document.getElementById('current-status').textContent = "Transmitiendo en HD";
+          });
+          hlsInstance.on(Hls.Events.ERROR, (event, data) => {
+            if (data.fatal) document.getElementById('current-status').textContent = "Señal temporalmente fuera de línea";
+          });
+        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+          // Soporte nativo iOS / Safari
+          video.src = url;
+          video.addEventListener('loadedmetadata', () => video.play());
+        }
+      } else {
+        // Reproductor para YouTube, Twitch, Dailymotion o Iframe Externo
+        const embedUrl = buildEmbedUrl(url, type);
+        const iframe = document.createElement('iframe');
+        iframe.src = embedUrl;
+        iframe.allow = "autoplay; fullscreen; encrypted-media; picture-in-picture";
+        iframe.allowFullscreen = true;
+        wrapper.appendChild(iframe);
+        document.getElementById('current-status').textContent = "Reproduciendo señal externa";
+      }
+    };
+
+    function detectStreamType(url, forcedType) {
+      if (forcedType && forcedType !== 'auto') return forcedType;
+      if (url.includes('.m3u8')) return 'hls';
+      if (url.includes('youtube.com') || url.includes('youtu.be')) return 'youtube';
+      if (url.includes('twitch.tv')) return 'twitch';
+      if (url.includes('dailymotion.com') || url.includes('dai.ly')) return 'dailymotion';
+      return 'iframe';
+    }
+
+    function buildEmbedUrl(url, type) {
+      const parentDomain = window.location.hostname || 'localhost';
+      if (type === 'youtube') {
+        let videoId = '';
+        if (url.includes('v=')) videoId = url.split('v=')[1].split('&')[0];
+        else if (url.includes('youtu.be/')) videoId = url.split('youtu.be/')[1].split('?')[0];
+        else if (url.includes('/live/')) videoId = url.split('/live/')[1].split('?')[0];
+        return `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1`;
+      }
+      if (type === 'twitch') {
+        const channel = url.split('twitch.tv/')[1].split('/')[0].split('?')[0];
+        return `https://player.twitch.tv/?channel=${channel}&parent=${parentDomain}&autoplay=true`;
+      }
+      if (type === 'dailymotion') {
+        const videoId = url.includes('/video/') ? url.split('/video/')[1].split('?')[0] : url.split('dai.ly/')[1];
+        return `https://www.dailymotion.com/embed/video/${videoId}?autoplay=1`;
+      }
+      return url; // URL de iframe directo
+    }
+
+    // Controles de navegación
+    window.nextChannel = () => {
+      if (!allChannels.length) return;
+      const nextIdx = (currentChannelIndex + 1) % allChannels.length;
+      playChannel(allChannels[nextIdx].id);
+    };
+    window.prevChannel = () => {
+      if (!allChannels.length) return;
+      const prevIdx = (currentChannelIndex - 1 + allChannels.length) % allChannels.length;
+      playChannel(allChannels[prevIdx].id);
+    };
+    window.reloadChannel = () => {
+      if (currentChannelIndex >= 0) playChannel(allChannels[currentChannelIndex].id);
+    };
+    window.toggleFullscreen = () => {
+      const el = document.getElementById('player-wrapper');
+      if (!document.fullscreenElement) el.requestFullscreen().catch(() => {});
+      else document.exitFullscreen();
+    };
+
+    // Modal Sugerencias
+    window.openSuggestModal = () => {
+      document.getElementById('suggest-modal').classList.replace('hidden', 'flex');
+    };
+    window.closeSuggestModal = () => {
+      document.getElementById('suggest-modal').classList.replace('flex', 'hidden');
+    };
+
+    document.getElementById('suggest-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('sug-submit-btn');
+      btn.disabled = true;
+      btn.textContent = "Enviando...";
+
+      try {
+        await addDoc(collection(db, "suggestions"), {
+          name: document.getElementById('sug-name').value.trim(),
+          category: document.getElementById('sug-category').value.trim() || 'General',
+          url: document.getElementById('sug-url').value.trim(),
+          createdAt: new Date().toISOString()
+        });
+        alert("¡Gracias! Tu sugerencia fue enviada al administrador.");
+        document.getElementById('suggest-form').reset();
+        closeSuggestModal();
+      } catch (err) {
+        alert("Error al enviar sugerencia.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Enviar Sugerencia";
+      }
+    });
+
+    loadAds();
+  </script>
+</body>
+</html>

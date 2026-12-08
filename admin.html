@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Administrador | StreamTV</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen font-sans">
+
+  <!-- PANTALLA DE LOGIN -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-8 max-w-sm w-full shadow-2xl">
+      <div class="text-center mb-6">
+        <div class="w-12 h-12 rounded-xl bg-indigo-600 mx-auto flex items-center justify-center mb-3">
+          <i class="fa-solid fa-lock text-xl"></i>
+        </div>
+        <h1 class="text-xl font-bold">Acceso Administrador</h1>
+        <p class="text-xs text-zinc-400 mt-1">Ingresa tus credenciales de Firebase</p>
+      </div>
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Correo Electrónico</label>
+          <input type="email" id="admin-email" required class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Contraseña</label>
+          <input type="password" id="admin-pass" required class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none">
+        </div>
+        <p id="login-error" class="text-red-400 text-xs hidden">Credenciales incorrectas.</p>
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 py-2.5 rounded-lg font-medium text-sm transition">
+          Iniciar Sesión
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- DASHBOARD ADMIN (Oculto hasta autenticar) -->
+  <div id="admin-dashboard" class="hidden">
+    <header class="bg-zinc-900 border-b border-zinc-800 px-6 py-4 flex justify-between items-center sticky top-0 z-30">
+      <div class="flex items-center gap-3">
+        <i class="fa-solid fa-sliders text-indigo-500 text-xl"></i>
+        <h1 class="font-bold text-lg">Panel de Control IPTV</h1>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="index.html" target="_blank" class="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-2 rounded-lg">Ver Web Pública</a>
+        <button id="logout-btn" class="text-xs bg-red-500/20 text-red-400 hover:bg-red-500/30 px-3 py-2 rounded-lg">Cerrar Sesión</button>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-6 space-y-8">
+      
+      <!-- SECCIÓN 1: AGREGAR / EDITAR CANAL -->
+      <section class="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
+        <h2 id="form-title" class="font-bold text-base mb-4 flex items-center gap-2 text-indigo-400">
+          <i class="fa-solid fa-plus-circle"></i> Agregar Nuevo Canal
+        </h2>
+        <form id="channel-form" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 text-sm">
+          <input type="hidden" id="edit-id">
+          
+          <div class="lg:col-span-2">
+            <label class="block text-xs text-zinc-400 mb-1">Nombre del Canal *</label>
+            <input type="text" id="ch-name" required placeholder="Ej: Telefe HD" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2">
+          </div>
+
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Categoría *</label>
+            <input type="text" id="ch-category" required placeholder="Ej: Aire, Deportes" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2">
+          </div>
+
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Tipo de Señal</label>
+            <select id="ch-type" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2">
+              <option value="auto">Auto-detectar</option>
+              <option value="hls">M3U8 (HLS)</option>
+              <option value="youtube">YouTube</option>
+              <option value="twitch">Twitch</option>
+              <option value="dailymotion">Dailymotion</option>
+              <option value="iframe">Iframe / Embed Externo</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Orden (N°)</label>
+            <input type="number" id="ch-order" value="1" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2">
+          </div>
+
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">URL del Logo</label>
+            <input type="url" id="ch-logo" placeholder="https://.../logo.png" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2">
+          </div>
+
+          <div class="md:col-span-2 lg:col-span-4">
+            <label class="block text-xs text-zinc-400 mb-1">URL de Transmisión (.m3u8, YouTube, Twitch, Embed...) *</label>
+            <input type="url" id="ch-url" required placeholder="https://..." class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2">
+          </div>
+
+          <div class="md:col-span-2 flex items-end gap-2">
+            <button type="submit" id="save-ch-btn" class="flex-1 bg-indigo-600 hover:bg-indigo-500 py-2 rounded-lg font-medium transition">
+              Guardar Canal
+            </button>
+            <button type="button" id="cancel-edit-btn" onclick="resetChannelForm()" class="hidden bg-zinc-800 hover:bg-zinc-700 px-4 py-2 rounded-lg">
+              Cancelar
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- SECCIÓN 2: LISTA DE CANALES ACTIVOS -->
+      <section class="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="font-bold text-base">Canales Publicados (<span id="total-channels">0</span>)</h2>
+          <input type="text" id="admin-search" placeholder="Filtrar canales..." class="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-1.5 text-xs">
+        </div>
+        <div class="overflow-x-auto max-h-96">
+          <table class="w-full text-left text-sm">
+            <thead class="text-xs text-zinc-400 border-b border-zinc-800 bg-zinc-950/50">
+              <tr>
+                <th class="p-3">Orden</th>
+                <th class="p-3">Canal</th>
+                <th class="p-3">Categoría</th>
+                <th class="p-3">Tipo</th>
+                <th class="p-3 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="admin-channels-table" class="divide-y divide-zinc-800"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECCIÓN 3: SUGERENCIAS DE USUARIOS -->
+      <section class="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
+        <h2 class="font-bold text-base mb-4 flex items-center gap-2 text-amber-400">
+          <i class="fa-solid fa-inbox"></i> Sugerencias Pendientes (<span id="total-suggestions">0</span>)
+        </h2>
+        <div id="suggestions-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- SECCIÓN 4: MONETIZACIÓN / CÓDIGOS PUBLICITARIOS -->
+      <section class="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
+        <h2 class="font-bold text-base mb-4 flex items-center gap-2 text-emerald-400">
+          <i class="fa-solid fa-dollar-sign"></i> Códigos Publicitarios (AdSense, Adsterra, Banners HTML)
+        </h2>
+        <form id="ads-form" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Banner Superior (Arriba del reproductor)</label>
+            <textarea id="ad-top-input" rows="4" placeholder="Pega aquí tu código HTML / Script..." class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 font-mono text-xs"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Banner Inferior (Debajo del reproductor)</label>
+            <textarea id="ad-bottom-input" rows="4" placeholder="Pega aquí tu código HTML / Script..." class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 font-mono text-xs"></textarea>
+          </div>
+          <div class="md:col-span-2">
+            <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 px-6 py-2.5 rounded-lg font-medium transition">
+              Guardar Publicidad
+            </button>
+          </div>
+        </form>
+      </section>
+
+    </main>
+  </div>
+
+  <script type="module">
+    import { db, auth } from './StreamTV/firebase-config.js';
+    import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    let channelsCache = [];
+
+    // Control de Sesión
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('admin-dashboard').classList.remove('hidden');
+        initAdminData();
+      } else {
+        document.getElementById('login-screen').classList.remove('hidden');
+        document.getElementById('admin-dashboard').classList.add('hidden');
+      }
+    });
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('admin-email').value;
+      const pass = document.getElementById('admin-pass').value;
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+        document.getElementById('login-error').classList.add('hidden');
+      } catch (err) {
+        document.getElementById('login-error').classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', () => signOut(auth));
+
+    function initAdminData() {
+      // Cargar Canales
+      onSnapshot(query(collection(db, "channels"), orderBy("order", "asc")), (snap) => {
+        channelsCache = [];
+        snap.forEach(d => channelsCache.push({ id: d.id, ...d.data() }));
+        document.getElementById('total-channels').textContent = channelsCache.length;
+        renderChannelsTable();
+      });
+
+      // Cargar Sugerencias
+      onSnapshot(query(collection(db, "suggestions"), orderBy("createdAt", "desc")), (snap) => {
+        const list = document.getElementById('suggestions-list');
+        document.getElementById('total-suggestions').textContent = snap.size;
+        list.innerHTML = '';
+        snap.forEach(d => {
+          const s = d.data();
+          list.innerHTML += `
+            <div class="bg-zinc-950 border border-zinc-800 p-4 rounded-xl flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex justify-between items-start">
+                  <h4 class="font-bold text-white">${s.name}</h4>
+                  <span class="text-[11px] bg-zinc-800 px-2 py-0.5 rounded">${s.category}</span>
+                </div>
+                <p class="text-xs text-indigo-400 break-all mt-1">${s.url || 'Sin enlace proporcionado'}</p>
+              </div>
+              <div class="flex gap-2 pt-2 border-t border-zinc-800">
+                <button onclick="approveSuggestion('${d.id}', '${s.name.replace(/'/g, "\\'")}', '${s.category.replace(/'/g, "\\'")}', '${s.url || ''}')" class="flex-1 bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30 py-1.5 rounded text-xs font-medium">
+                  Cargar al Formulario
+                </button>
+                <button onclick="deleteSuggestion('${d.id}')" class="bg-red-500/20 text-red-400 hover:bg-red-500/30 px-3 py-1.5 rounded text-xs">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        });
+      });
+
+      // Cargar Anuncios actuales
+      getDoc(doc(db, "settings", "ads")).then(snap => {
+        if (snap.exists()) {
+          document.getElementById('ad-top-input').value = snap.data().topCode || '';
+          document.getElementById('ad-bottom-input').value = snap.data().bottomCode || '';
+        }
+      });
+    }
+
+    // Renderizar Tabla de Canales
+    document.getElementById('admin-search').addEventListener('input', renderChannelsTable);
+
+    function renderChannelsTable() {
+      const term = document.getElementById('admin-search').value.toLowerCase();
+      const tbody = document.getElementById('admin-channels-table');
+      const filtered = channelsCache.filter(c => c.name.toLowerCase().includes(term) || c.category.toLowerCase().includes(term));
+
+      tbody.innerHTML = filtered.map(c => `
+        <tr class="hover:bg-zinc-950/60">
+          <td class="p-3 font-mono text-xs text-zinc-400">${c.order}</td>
+          <td class="p-3 flex items-center gap-2 font-medium">
+            <img src="${c.logo || 'https://via.placeholder.com/30'}" class="w-7 h-7 rounded object-contain bg-black">
+            ${c.name}
+          </td>
+          <td class="p-3 text-xs text-zinc-400">${c.category}</td>
+          <td class="p-3 text-xs uppercase text-indigo-400">${c.type || 'auto'}</td>
+          <td class="p-3 text-right space-x-2">
+            <button onclick="editChannel('${c.id}')" class="text-amber-400 hover:text-amber-300 text-xs px-2 py-1 bg-amber-500/10 rounded">Editar</button>
+            <button onclick="deleteChannel('${c.id}')" class="text-red-400 hover:text-red-300 text-xs px-2 py-1 bg-red-500/10 rounded">Eliminar</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Guardar o Actualizar Canal
+    document.getElementById('channel-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('edit-id').value;
+      const payload = {
+        name: document.getElementById('ch-name').value.trim(),
+        category: document.getElementById('ch-category').value.trim(),
+        type: document.getElementById('ch-type').value,
+        order: Number(document.getElementById('ch-order').value) || 99,
+        logo: document.getElementById('ch-logo').value.trim(),
+        url: document.getElementById('ch-url').value.trim()
+      };
+
+      if (id) {
+        await updateDoc(doc(db, "channels", id), payload);
+      } else {
+        await addDoc(collection(db, "channels"), payload);
+      }
+      resetChannelForm();
+    });
+
+    window.editChannel = (id) => {
+      const ch = channelsCache.find(c => c.id === id);
+      if (!ch) return;
+      document.getElementById('edit-id').value = ch.id;
+      document.getElementById('ch-name').value = ch.name;
+      document.getElementById('ch-category').value = ch.category;
+      document.getElementById('ch-type').value = ch.type || 'auto';
+      document.getElementById('ch-order').value = ch.order || 1;
+      document.getElementById('ch-logo').value = ch.logo || '';
+      document.getElementById('ch-url').value = ch.url;
+
+      document.getElementById('form-title').innerHTML = `<i class="fa-solid fa-pen"></i> Editando: ${ch.name}`;
+      document.getElementById('save-ch-btn').textContent = "Actualizar Canal";
+      document.getElementById('cancel-edit-btn').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.resetChannelForm = () => {
+      document.getElementById('channel-form').reset();
+      document.getElementById('edit-id').value = '';
+      document.getElementById('form-title').innerHTML = `<i class="fa-solid fa-plus-circle"></i> Agregar Nuevo Canal`;
+      document.getElementById('save-ch-btn').textContent = "Guardar Canal";
+      document.getElementById('cancel-edit-btn').classList.add('hidden');
+    };
+
+    window.deleteChannel = async (id) => {
+      if (confirm("¿Seguro que deseas eliminar este canal?")) {
+        await deleteDoc(doc(db, "channels", id));
+      }
+    };
+
+    // Sugerencias
+    window.approveSuggestion = async (id, name, category, url) => {
+      document.getElementById('ch-name').value = name;
+      document.getElementById('ch-category').value = category;
+      document.getElementById('ch-url').value = url;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (confirm("Datos cargados arriba. ¿Deseas eliminar esta sugerencia de la lista de pendientes?")) {
+        await deleteDoc(doc(db, "suggestions", id));
+      }
+    };
+
+    window.deleteSuggestion = async (id) => {
+      if (confirm("¿Descartar esta sugerencia?")) {
+        await deleteDoc(doc(db, "suggestions", id));
+      }
+    };
+
+    // Guardar Publicidad
+    document.getElementById('ads-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await setDoc(doc(db, "settings", "ads"), {
+        topCode: document.getElementById('ad-top-input').value,
+        bottomCode: document.getElementById('ad-bottom-input').value
+      });
+      alert("Códigos publicitarios guardados correctamente.");
+    });
+  </script>
+</body>
+</html>
