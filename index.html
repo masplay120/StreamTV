@@ -9,14 +9,53 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
   <style>
     body { background-color: #09090b; color: #f4f4f5; font-family: system-ui, -apple-system, sans-serif; user-select: none; }
-    /* Scrollbar personalizado ultra fino */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #18181b; }
     ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
     ::-webkit-scrollbar-thumb:hover { background: #6366f1; }
     .channel-active { background: linear-gradient(90deg, rgba(99,102,241,0.25) 0%, rgba(24,24,27,0.8) 100%); border-left: 4px solid #6366f1; }
+
+    /* Contenedor normal 16:9 */
     .aspect-video-container { position: relative; width: 100%; padding-bottom: 56.25%; background: #000; overflow: hidden; }
     .aspect-video-container video, .aspect-video-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+
+    /* Estilos cuando el player entra en Pantalla Completa (PC y Móvil) */
+    #player-shell:fullscreen,
+    #player-shell:-webkit-full-screen {
+      width: 100vw !important;
+      height: 100vh !important;
+      background: #000 !important;
+      border: none !important;
+      border-radius: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+
+    #player-shell:fullscreen .aspect-video-container,
+    #player-shell:-webkit-full-screen .aspect-video-container {
+      padding-bottom: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    #player-shell:fullscreen video,
+    #player-shell:-webkit-full-screen video {
+      object-fit: contain;
+    }
+
+    /* Overlay de controles en Pantalla Completa */
+    #fs-overlay {
+      display: none;
+    }
+    #player-shell:fullscreen #fs-overlay,
+    #player-shell:-webkit-full-screen #fs-overlay {
+      display: flex;
+    }
+    .fs-hidden {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
   </style>
 </head>
 <body oncontextmenu="return false;">
@@ -51,19 +90,40 @@
     
     <!-- Columna Izquierda: Reproductor + Info -->
     <div class="lg:col-span-8 flex flex-col gap-4">
-      <div class="rounded-xl overflow-hidden border border-zinc-800 shadow-2xl bg-black relative group">
+      
+      <!-- Shell que entra completo a Fullscreen -->
+      <div id="player-shell" class="rounded-xl overflow-hidden border border-zinc-800 shadow-2xl bg-black relative group">
         <div id="player-wrapper" class="aspect-video-container">
-          <!-- Pantalla de carga inicial -->
           <div id="player-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-zinc-500 gap-3">
             <i class="fa-solid fa-circle-notch fa-spin text-3xl text-indigo-500"></i>
             <p class="text-sm">Cargando señal...</p>
           </div>
         </div>
-        <!-- Capa transparente anti-clic derecho sobre video HTML5 -->
-        <div id="video-shield" class="hidden"></div>
+
+        <!-- Barra Flotante Visible en Pantalla Completa -->
+        <div id="fs-overlay" class="absolute top-0 left-0 right-0 z-50 p-3 sm:p-4 bg-gradient-to-b from-black/85 via-black/40 to-transparent items-center justify-between transition-opacity duration-300">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0"></span>
+            <span id="fs-channel-name" class="font-bold text-sm sm:text-base text-white truncate drop-shadow">En Vivo</span>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="prevChannel()" title="Canal Anterior" class="px-3 py-2 rounded-lg bg-zinc-900/90 hover:bg-zinc-800 text-white border border-zinc-700/80 text-xs sm:text-sm flex items-center gap-1.5 backdrop-blur-md">
+              <i class="fa-solid fa-backward-step"></i>
+              <span class="hidden sm:inline">Anterior</span>
+            </button>
+            <button onclick="nextChannel()" title="Canal Siguiente" class="px-3 py-2 rounded-lg bg-zinc-900/90 hover:bg-zinc-800 text-white border border-zinc-700/80 text-xs sm:text-sm flex items-center gap-1.5 backdrop-blur-md">
+              <span class="hidden sm:inline">Siguiente</span>
+              <i class="fa-solid fa-forward-step"></i>
+            </button>
+            <button onclick="toggleFullscreen()" title="Salir de Pantalla Completa" class="px-3 py-2 rounded-lg bg-indigo-600/95 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium flex items-center gap-1.5 shadow-lg">
+              <i class="fa-solid fa-compress"></i>
+              <span>Minimizar</span>
+            </button>
+          </div>
+        </div>
       </div>
 
-    
       <!-- Barra de información del canal actual y controles rápidos -->
       <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
         <div class="flex items-center gap-3">
@@ -87,8 +147,9 @@
           <button onclick="nextChannel()" title="Canal Siguiente" class="p-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition">
             <i class="fa-solid fa-forward-step"></i>
           </button>
-          <button onclick="toggleFullscreen()" title="Pantalla Completa" class="p-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition">
+          <button onclick="toggleFullscreen()" title="Pantalla Completa" class="px-3.5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center gap-2 text-sm font-medium">
             <i class="fa-solid fa-expand"></i>
+            <span class="hidden sm:inline">Pantalla Completa</span>
           </button>
         </div>
       </div>
@@ -99,21 +160,15 @@
 
     <!-- Columna Derecha: Lista de Canales -->
     <div class="lg:col-span-4 bg-zinc-900/80 border border-zinc-800 rounded-xl flex flex-col h-[580px] lg:h-[640px]">
-      <!-- Buscador y Categorías -->
       <div class="p-3 border-b border-zinc-800 space-y-2.5">
         <div class="relative">
           <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 text-sm"></i>
           <input type="text" id="search-input" placeholder="Buscar canal..." class="w-full bg-zinc-950 border border-zinc-800 rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 transition">
         </div>
-        <div id="category-filters" class="flex gap-1.5 overflow-x-auto pb-1 text-xs">
-          <!-- Se llena dinámicamente -->
-        </div>
+        <div id="category-filters" class="flex gap-1.5 overflow-x-auto pb-1 text-xs"></div>
       </div>
 
-      <!-- Contenedor Scrollable de Canales -->
-      <div id="channel-list" class="flex-1 overflow-y-auto divide-y divide-zinc-800/60">
-        <!-- Canales cargados desde Firebase -->
-      </div>
+      <div id="channel-list" class="flex-1 overflow-y-auto divide-y divide-zinc-800/60"></div>
     </div>
   </main>
 
@@ -150,10 +205,14 @@
     import { db } from './firebase-config.js';
     import { collection, onSnapshot, addDoc, query, orderBy, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // Protección básica contra teclas de inspección
     document.addEventListener('keydown', (e) => {
       if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I','J','C'].includes(e.key.toUpperCase())) || (e.ctrlKey && e.key.toUpperCase() === 'U')) {
         e.preventDefault();
+      }
+      // Soporte flechas izquierda/derecha para cambiar canal
+      if (document.activeElement.tagName !== 'INPUT') {
+        if (e.key === 'ArrowRight') nextChannel();
+        if (e.key === 'ArrowLeft') prevChannel();
       }
     });
 
@@ -162,8 +221,9 @@
     let currentChannelIndex = -1;
     let activeCategory = 'Todos';
     let hlsInstance = null;
+    let fsHideTimer = null;
 
-    // 1. Cargar Publicidad desde Firebase
+    // 1. Cargar Publicidad
     async function loadAds() {
       try {
         const adSnap = await getDoc(doc(db, "settings", "ads"));
@@ -178,7 +238,6 @@
     function injectAd(containerId, htmlCode) {
       const container = document.getElementById(containerId);
       container.innerHTML = htmlCode;
-      // Ejecutar scripts si el código publicitario contiene etiquetas <script>
       container.querySelectorAll("script").forEach(oldScript => {
         const newScript = document.createElement("script");
         Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
@@ -197,13 +256,12 @@
       renderCategories();
       filterAndRenderChannels();
 
-      // Reproducir automáticamente el primer canal al entrar
       if (currentChannelIndex === -1 && allChannels.length > 0) {
         playChannel(allChannels[0].id);
       }
     });
 
-    // 3. Renderizar Categorías Dinámicas
+    // 3. Categorías
     function renderCategories() {
       const categories = ['Todos', ...new Set(allChannels.map(c => c.category).filter(Boolean))];
       const container = document.getElementById('category-filters');
@@ -220,7 +278,7 @@
       filterAndRenderChannels();
     };
 
-    // 4. Filtrar y Renderizar Lista (Optimizado para muchos canales)
+    // 4. Lista de Canales
     document.getElementById('search-input').addEventListener('input', filterAndRenderChannels);
 
     function filterAndRenderChannels() {
@@ -251,15 +309,15 @@
       `).join('');
     }
 
-    // 5. Motor Universal de Reproducción (Ocultando enlaces en DOM)
+    // 5. Reproductor
     window.playChannel = (channelId) => {
       const idx = allChannels.findIndex(c => c.id === channelId);
       if (idx === -1) return;
       currentChannelIndex = idx;
       const ch = allChannels[idx];
 
-      // Actualizar UI
       document.getElementById('current-title').textContent = ch.name;
+      document.getElementById('fs-channel-name').textContent = ch.name;
       const catEl = document.getElementById('current-category');
       catEl.textContent = ch.category || 'En Vivo';
       catEl.classList.remove('hidden');
@@ -268,6 +326,7 @@
       document.getElementById('current-status').textContent = "Conectando transmisión...";
 
       filterAndRenderChannels();
+      showFsOverlay();
 
       const wrapper = document.getElementById('player-wrapper');
       if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
@@ -297,12 +356,10 @@
             if (data.fatal) document.getElementById('current-status').textContent = "Señal temporalmente fuera de línea";
           });
         } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-          // Soporte nativo iOS / Safari
           video.src = url;
           video.addEventListener('loadedmetadata', () => video.play());
         }
       } else {
-        // Reproductor para YouTube, Twitch, Dailymotion o Iframe Externo
         const embedUrl = buildEmbedUrl(url, type);
         const iframe = document.createElement('iframe');
         iframe.src = embedUrl;
@@ -339,10 +396,10 @@
         const videoId = url.includes('/video/') ? url.split('/video/')[1].split('?')[0] : url.split('dai.ly/')[1];
         return `https://www.dailymotion.com/embed/video/${videoId}?autoplay=1`;
       }
-      return url; // URL de iframe directo
+      return url;
     }
 
-    // Controles de navegación
+    // Navegación
     window.nextChannel = () => {
       if (!allChannels.length) return;
       const nextIdx = (currentChannelIndex + 1) % allChannels.length;
@@ -356,11 +413,61 @@
     window.reloadChannel = () => {
       if (currentChannelIndex >= 0) playChannel(allChannels[currentChannelIndex].id);
     };
-    window.toggleFullscreen = () => {
-      const el = document.getElementById('player-wrapper');
-      if (!document.fullscreenElement) el.requestFullscreen().catch(() => {});
-      else document.exitFullscreen();
+
+    // Pantalla Completa con Rotación Automática en Móvil y Controles Flotantes
+    window.toggleFullscreen = async () => {
+      const shell = document.getElementById('player-shell');
+      const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+
+      if (!isFs) {
+        try {
+          if (shell.requestFullscreen) await shell.requestFullscreen();
+          else if (shell.webkitRequestFullscreen) await shell.webkitRequestFullscreen();
+
+          // Girar automáticamente a horizontal en teléfonos/tablets
+          if (screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock('landscape').catch(() => {});
+          }
+          showFsOverlay();
+        } catch (err) {
+          console.warn("No se pudo activar pantalla completa:", err);
+        }
+      } else {
+        try {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+
+          if (screen.orientation && screen.orientation.unlock) {
+            screen.orientation.unlock();
+          }
+        } catch (err) {}
+      }
     };
+
+    // Mostrar/ocultar barra flotante al mover el mouse o tocar la pantalla en fullscreen
+    function showFsOverlay() {
+      const overlay = document.getElementById('fs-overlay');
+      overlay.classList.remove('fs-hidden');
+      clearTimeout(fsHideTimer);
+      fsHideTimer = setTimeout(() => {
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          overlay.classList.add('fs-hidden');
+        }
+      }, 3500);
+    }
+
+    const playerShell = document.getElementById('player-shell');
+    playerShell.addEventListener('mousemove', showFsOverlay);
+    playerShell.addEventListener('touchstart', showFsOverlay, { passive: true });
+    playerShell.addEventListener('click', showFsOverlay);
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && screen.orientation && screen.orientation.unlock) {
+        screen.orientation.unlock();
+      } else {
+        showFsOverlay();
+      }
+    });
 
     // Modal Sugerencias
     window.openSuggestModal = () => {
