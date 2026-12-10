@@ -45,7 +45,7 @@
     video::-webkit-media-controls { display: none !important; }
     video::-webkit-media-controls-enclosure { display: none !important; }
 
-    /* Fullscreen estable sin achicarse en el centro */
+    /* Fullscreen en Móvil, APK, PC y TV */
     #player-shell:fullscreen,
     #player-shell:-webkit-full-screen {
       width: 100vw !important;
@@ -55,7 +55,9 @@
       border: none !important;
       border-radius: 0 !important;
       background: #000 !important;
-      display: block !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
     }
     #player-shell:fullscreen .aspect-video-container,
     #player-shell:-webkit-full-screen .aspect-video-container {
@@ -64,7 +66,9 @@
       height: 100% !important;
     }
     #player-shell:fullscreen video,
-    #player-shell:-webkit-full-screen video {
+    #player-shell:-webkit-full-screen video,
+    #player-shell:fullscreen iframe,
+    #player-shell:-webkit-full-screen iframe {
       width: 100% !important;
       height: 100% !important;
       object-fit: contain;
@@ -114,7 +118,7 @@
   <!-- Contenido Principal -->
   <main id="main-layout" class="tv-container mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
 
-    <!-- Columna Izquierda: Player + Controles + Info -->
+    <!-- Columna Izquierda -->
     <div class="lg:col-span-8 flex flex-col gap-3 sm:gap-4">
 
       <div id="player-shell" class="rounded-xl overflow-hidden border border-zinc-800 shadow-2xl bg-black relative group select-none">
@@ -125,82 +129,79 @@
           </div>
         </div>
 
-        <!-- Controles superpuestos del Player -->
+        <!-- Controles superpuestos -->
         <div id="custom-controls-layer" onclick="handlePlayerTap()" class="controls-fade absolute inset-0 z-20 flex flex-col justify-between bg-gradient-to-t from-black/90 via-black/15 to-black/65 p-2.5 sm:p-4">
 
-          <!-- Arriba: Nombre del canal + Botón visible de Audio -->
+          <!-- Arriba: Canal + Botón Activar Audio (solo cuando aplica) -->
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0 bg-black/60 backdrop-blur-sm px-2.5 py-1 rounded-full border border-white/10">
               <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0"></span>
               <span id="overlay-channel-name" class="text-xs sm:text-sm font-semibold text-white truncate">Canal</span>
             </div>
 
-            <button id="btn-audio-visible" onclick="event.stopPropagation(); toggleMute();" class="px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs flex items-center gap-1.5 shadow-lg active:scale-95 shrink-0">
-              <i id="icon-audio-visible" class="fa-solid fa-volume-xmark"></i>
-              <span id="label-audio-visible">Activar audio</span>
+            <button id="btn-audio-visible" onclick="event.stopPropagation(); toggleMute();" class="hidden px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs items-center gap-1.5 shadow-lg active:scale-95 shrink-0">
+              <i class="fa-solid fa-volume-xmark"></i>
+              <span>Activar audio</span>
             </button>
           </div>
 
-          <!-- Abajo: Controles en fila + Cambiar de canal en el centro -->
-          <div class="flex flex-col gap-2" onclick="event.stopPropagation()">
-            <div class="flex items-center justify-between gap-2">
+          <!-- Abajo: Controles + Anterior/Siguiente al centro + Pantalla Completa -->
+          <div class="flex items-center justify-between gap-2" onclick="event.stopPropagation()">
 
-              <!-- Izquierda: Play/Pausa + Volumen + Recargar -->
-              <div class="flex items-center gap-1.5">
-                <button id="btn-play-pause" onclick="togglePlayPause()" title="Play / Pausa" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center shadow-lg active:scale-95">
-                  <i id="icon-play-pause" class="fa-solid fa-pause text-xs sm:text-sm"></i>
-                </button>
+            <!-- Izquierda: Play/Pausa + Mute + Recargar -->
+            <div class="flex items-center gap-1.5">
+              <button id="btn-play-pause" onclick="togglePlayPause()" title="Play / Pausa" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center shadow-lg active:scale-95">
+                <i id="icon-play-pause" class="fa-solid fa-pause text-xs sm:text-sm"></i>
+              </button>
 
-                <button id="btn-mute" onclick="toggleMute()" title="Sonido" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-zinc-900/90 hover:bg-zinc-800 text-white border border-white/10 flex items-center justify-center text-xs sm:text-sm active:scale-95">
-                  <i id="icon-mute" class="fa-solid fa-volume-high"></i>
-                </button>
+              <button id="btn-mute" onclick="toggleMute()" title="Sonido" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-zinc-900/90 hover:bg-zinc-800 text-white border border-white/10 flex items-center justify-center text-xs sm:text-sm active:scale-95">
+                <i id="icon-mute" class="fa-solid fa-volume-high"></i>
+              </button>
 
-                <input id="volume-slider" type="range" min="0" max="1" step="0.05" value="1" oninput="setVolume(this.value)" title="Volumen" class="hidden md:block w-20 accent-indigo-500 cursor-pointer">
+              <input id="volume-slider" type="range" min="0" max="1" step="0.05" value="1" oninput="setVolume(this.value)" title="Volumen" class="hidden md:block w-20 accent-indigo-500 cursor-pointer">
 
-                <button onclick="reloadChannel()" title="Recargar señal" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-zinc-900/90 hover:bg-zinc-800 text-white border border-white/10 flex items-center justify-center text-xs sm:text-sm active:scale-95">
-                  <i class="fa-solid fa-rotate-right"></i>
-                </button>
-              </div>
-
-              <!-- Centro: Cambiar de canal (Anterior / Siguiente) -->
-              <div class="flex items-center gap-1.5 bg-zinc-900/85 border border-white/10 px-2 py-1 rounded-full backdrop-blur-sm">
-                <button onclick="prevChannel()" title="Canal Anterior" class="px-2.5 py-1.5 rounded-full hover:bg-zinc-700 text-white flex items-center gap-1 text-xs font-medium active:scale-95">
-                  <i class="fa-solid fa-backward-step"></i>
-                  <span class="hidden sm:inline">Anterior</span>
-                </button>
-                <span class="text-zinc-600 text-xs">|</span>
-                <button onclick="nextChannel()" title="Siguiente Canal" class="px-2.5 py-1.5 rounded-full hover:bg-zinc-700 text-white flex items-center gap-1 text-xs font-medium active:scale-95">
-                  <span class="hidden sm:inline">Siguiente</span>
-                  <i class="fa-solid fa-forward-step"></i>
-                </button>
-              </div>
-
-              <!-- Derecha: PiP (solo PC/Windows) + Cast + Pantalla Completa -->
-              <div class="flex items-center gap-1.5">
-                <button id="btn-pip-desktop" onclick="togglePiP()" title="Imagen en Imagen (PC)" class="hidden px-2.5 h-9 sm:h-10 rounded-full bg-zinc-900/90 hover:bg-zinc-800 text-white border border-white/10 items-center gap-1.5 text-xs font-medium active:scale-95">
-                  <i class="fa-regular fa-clone"></i>
-                  <span>PiP</span>
-                </button>
-
-                <button onclick="triggerCast()" title="Enviar a Chromecast" class="px-2.5 h-9 sm:h-10 rounded-full bg-zinc-900/90 hover:bg-zinc-800 text-white border border-white/10 flex items-center gap-1.5 text-xs font-medium active:scale-95">
-                  <i class="fa-brands fa-chromecast"></i>
-                  <span class="hidden md:inline">Cast</span>
-                </button>
-
-                <button onclick="toggleFullscreen()" title="Pantalla Completa" class="px-3 h-9 sm:h-10 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1.5 text-xs sm:text-sm font-medium shadow-lg active:scale-95">
-                  <i id="icon-fs" class="fa-solid fa-expand"></i>
-                  <span id="label-fs" class="hidden sm:inline">Completa</span>
-                </button>
-              </div>
-
+              <button onclick="reloadChannel()" title="Recargar señal" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-zinc-900/90 hover:bg-zinc-800 text-white border border-white/10 flex items-center justify-center text-xs sm:text-sm active:scale-95">
+                <i class="fa-solid fa-rotate-right"></i>
+              </button>
             </div>
-          </div>
 
+            <!-- Centro: Cambiar de canal -->
+            <div class="flex items-center gap-1.5 bg-zinc-900/85 border border-white/10 px-2 py-1 rounded-full backdrop-blur-sm">
+              <button onclick="prevChannel()" title="Canal Anterior" class="px-2.5 py-1.5 rounded-full hover:bg-zinc-700 text-white flex items-center gap-1 text-xs font-medium active:scale-95">
+                <i class="fa-solid fa-backward-step"></i>
+                <span class="hidden sm:inline">Anterior</span>
+              </button>
+              <span class="text-zinc-600 text-xs">|</span>
+              <button onclick="nextChannel()" title="Siguiente Canal" class="px-2.5 py-1.5 rounded-full hover:bg-zinc-700 text-white flex items-center gap-1 text-xs font-medium active:scale-95">
+                <span class="hidden sm:inline">Siguiente</span>
+                <i class="fa-solid fa-forward-step"></i>
+              </button>
+            </div>
+
+            <!-- Derecha: PiP (solo PC/Windows) + Cast + Pantalla Completa -->
+            <div class="flex items-center gap-1.5">
+              <button id="btn-pip-desktop" onclick="togglePiP()" title="Imagen en Imagen (PC)" class="hidden px-2.5 h-9 sm:h-10 rounded-full bg-zinc-900/90 hover:bg-zinc-800 text-white border border-white/10 items-center gap-1.5 text-xs font-medium active:scale-95">
+                <i class="fa-regular fa-clone"></i>
+                <span>PiP</span>
+              </button>
+
+              <button onclick="triggerCast()" title="Enviar a Chromecast" class="px-2.5 h-9 sm:h-10 rounded-full bg-zinc-900/90 hover:bg-zinc-800 text-white border border-white/10 flex items-center gap-1.5 text-xs font-medium active:scale-95">
+                <i class="fa-brands fa-chromecast"></i>
+                <span class="hidden md:inline">Cast</span>
+              </button>
+
+              <button onclick="toggleFullscreen()" title="Pantalla Completa" class="px-3 h-9 sm:h-10 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1.5 text-xs sm:text-sm font-medium shadow-lg active:scale-95">
+                <i id="icon-fs" class="fa-solid fa-expand"></i>
+                <span id="label-fs" class="hidden sm:inline">Completa</span>
+              </button>
+            </div>
+
+          </div>
         </div>
       </div>
 
-      <!-- Info del Canal Actual -->
-      <div class="bg-zinc-900/85 border border-zinc-800 rounded-xl p-3.5 sm:p-4 flex items-center justify-between gap-3">
+      <!-- Barra inferior siempre visible con info y acceso rápido a pantalla completa -->
+      <div class="bg-zinc-900/85 border border-zinc-800 rounded-xl p-3 sm:p-4 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
           <img id="current-logo" src="" alt="" class="w-11 h-11 sm:w-12 sm:h-12 rounded-lg object-contain bg-zinc-950 p-1 border border-zinc-800 shrink-0 hidden">
           <div class="min-w-0">
@@ -211,6 +212,11 @@
             <p id="current-status" class="text-xs text-zinc-400 mt-0.5 truncate">Listo para reproducir</p>
           </div>
         </div>
+
+        <button onclick="toggleFullscreen()" class="px-3.5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs sm:text-sm font-medium flex items-center gap-2 shrink-0">
+          <i class="fa-solid fa-expand"></i>
+          <span>Pantalla completa</span>
+        </button>
       </div>
 
       <!-- Publicidad Inferior -->
@@ -273,14 +279,12 @@
     let currentVideoEl = null;
     let controlsTimer = null;
 
-    // Detectar si está en APK / App standalone
     const isApkOrStandalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       window.navigator.standalone === true ||
       new URLSearchParams(window.location.search).get('app') === '1' ||
       Boolean(window.AndroidInterface);
 
-    // Detectar si es PC/Windows (sin pantalla táctil de móvil) para mostrar PiP solo ahí
     function configurePlatformUI() {
       const isTouchMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || ('ontouchstart' in window && window.innerWidth < 1024);
       const isDesktopWindows = !isTouchMobile && window.innerWidth >= 1024;
@@ -292,15 +296,10 @@
       }
 
       const badge = document.getElementById('device-badge');
-      if (isApkOrStandalone) {
-        badge.textContent = 'APP / APK';
-      } else if (isTouchMobile) {
-        badge.textContent = 'MÓVIL';
-      } else if (window.innerWidth >= 1366) {
-        badge.textContent = 'PC / TV';
-      } else {
-        badge.textContent = 'WEB';
-      }
+      if (isApkOrStandalone) badge.textContent = 'APP / APK';
+      else if (isTouchMobile) badge.textContent = 'MÓVIL';
+      else if (window.innerWidth >= 1366) badge.textContent = 'PC / TV';
+      else badge.textContent = 'WEB';
     }
     configurePlatformUI();
     window.addEventListener('resize', configurePlatformUI);
@@ -400,7 +399,6 @@
       `).join('');
     }
 
-    // Reproducir canal con soporte nativo APK (autoplay + audio activo cuando el entorno lo permite)
     async function startVideoPlayback(video) {
       video.muted = false;
       updateMuteIcon(false);
@@ -408,13 +406,17 @@
         await video.play();
         document.getElementById('current-status').textContent = "Transmitiendo en vivo con audio";
       } catch (err) {
-        // En navegadores móviles que bloquean autoplay con sonido, arranca en silencio y muestra el botón visible de audio
-        video.muted = true;
-        updateMuteIcon(true);
-        try {
-          await video.play();
-        } catch (e2) {}
-        document.getElementById('current-status').textContent = "Toca 'Activar audio' para escuchar el canal";
+        if (isApkOrStandalone) {
+          // En APK reintenta sin mute
+          video.muted = false;
+          updateMuteIcon(false);
+          document.getElementById('current-status').textContent = "Reproduciendo señal";
+        } else {
+          video.muted = true;
+          updateMuteIcon(true);
+          try { await video.play(); } catch (e2) {}
+          document.getElementById('current-status').textContent = "Toca 'Activar audio' para escuchar";
+        }
       }
     }
 
@@ -470,9 +472,7 @@
           });
           hlsInstance.loadSource(rawUrl);
           hlsInstance.attachMedia(video);
-          hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
-            startVideoPlayback(video);
-          });
+          hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => startVideoPlayback(video));
           hlsInstance.on(Hls.Events.ERROR, (event, data) => {
             if (data.fatal) {
               document.getElementById('current-status').textContent = "Señal HLS no disponible o bloqueada por CORS";
@@ -480,9 +480,7 @@
           });
         } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
           video.src = rawUrl;
-          video.addEventListener('loadedmetadata', () => {
-            startVideoPlayback(video);
-          });
+          video.addEventListener('loadedmetadata', () => startVideoPlayback(video));
         }
       } else {
         const muteParam = (!isApkOrStandalone && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) ? 1 : 0;
@@ -550,17 +548,14 @@
 
     function updateMuteIcon(isMuted) {
       const icon = document.getElementById('icon-mute');
-      const visIcon = document.getElementById('icon-audio-visible');
-      const visLabel = document.getElementById('label-audio-visible');
       const visBtn = document.getElementById('btn-audio-visible');
-
       icon.className = isMuted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high';
-      if (visIcon) visIcon.className = isMuted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high';
-      if (visLabel) visLabel.textContent = isMuted ? 'Activar audio' : 'Audio activo';
+
+      // Mostrar botón "Activar audio" solo si está silenciado y no está en APK
+      const showBtn = Boolean(isMuted && !isApkOrStandalone);
       if (visBtn) {
-        visBtn.className = isMuted
-          ? 'px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs flex items-center gap-1.5 shadow-lg active:scale-95 shrink-0'
-          : 'px-3 py-1.5 rounded-full bg-emerald-500/90 hover:bg-emerald-400 text-zinc-950 font-bold text-xs flex items-center gap-1.5 shadow-lg active:scale-95 shrink-0';
+        visBtn.classList.toggle('hidden', !showBtn);
+        visBtn.classList.toggle('flex', showBtn);
       }
     }
 
@@ -583,9 +578,8 @@
         updateMuteIcon(currentVideoEl.muted);
         document.getElementById('current-status').textContent = currentVideoEl.muted ? "Canal silenciado" : "Audio activado";
       } else {
-        // Recarga el iframe sin mute si estaba silenciado
         updateMuteIcon(false);
-        document.getElementById('current-status').textContent = "Activa o sube el volumen dentro del reproductor externo";
+        document.getElementById('current-status').textContent = "Activa el audio en el reproductor externo";
       }
       showControlsTemporarily();
     };
@@ -599,7 +593,6 @@
       showControlsTemporarily();
     };
 
-    // PiP solo disponible en PC/Windows
     window.togglePiP = async () => {
       try {
         if (!currentVideoEl) {
@@ -629,27 +622,34 @@
           await ctx.requestSession();
           return;
         }
-        alert("Para enviar a Chromecast: usa el botón Cast de tu navegador (Chrome/Android) o la función 'Transmitir pantalla' del dispositivo.");
+        alert("Para enviar a Chromecast: usa el botón Cast de tu navegador (Chrome/Android) o 'Transmitir pantalla' del dispositivo.");
       } catch (err) {
         alert("No se detectó un dispositivo Chromecast disponible o fue cancelado.");
       }
     };
 
-    // Pantalla completa limpia (sin forzar bloqueo de orientación que cause rebote en móvil)
     window.toggleFullscreen = async () => {
       const shell = document.getElementById('player-shell');
       const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
       if (!isFs) {
         try {
           if (shell.requestFullscreen) await shell.requestFullscreen();
           else if (shell.webkitRequestFullscreen) await shell.webkitRequestFullscreen();
+
+          if (isMobile && screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock('landscape').catch(() => {});
+          }
           showControlsTemporarily();
         } catch (err) {
           console.warn("Fullscreen no disponible:", err);
         }
       } else {
         try {
+          if (screen.orientation && screen.orientation.unlock) {
+            screen.orientation.unlock();
+          }
           if (document.exitFullscreen) await document.exitFullscreen();
           else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
         } catch (err) {}
@@ -662,6 +662,9 @@
       const label = document.getElementById('label-fs');
       if (icon) icon.className = isFs ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
       if (label) label.textContent = isFs ? 'Minimizar' : 'Completa';
+      if (!isFs && screen.orientation && screen.orientation.unlock) {
+        screen.orientation.unlock();
+      }
       showControlsTemporarily();
     }
 
