@@ -451,7 +451,12 @@
       iframe.referrerPolicy = "strict-origin-when-cross-origin";
       wrapper.appendChild(iframe);
       currentIframeEl = iframe;
-      document.getElementById('current-status').textContent = `Señal externa (${type.toUpperCase()})`;
+
+      if (type === 'youtube' && rawUrl.includes('/live')) {
+        document.getElementById('current-status').textContent = "Señal en vivo de YouTube (/live) — si no carga, toca Recargar o cambia a watch?v=";
+      } else {
+        document.getElementById('current-status').textContent = `Señal externa (${type.toUpperCase()})`;
+      }
     }
 
     window.playChannel = (channelId) => {
@@ -549,13 +554,31 @@
       const host = window.location.hostname || 'localhost';
 
       if (type === 'youtube') {
+        // Caso 1: enlace con ID de video directo
         let id = '';
         if (url.includes('v=')) id = url.split('v=')[1].split('&')[0];
         else if (url.includes('youtu.be/')) id = url.split('youtu.be/')[1].split('?')[0];
         else if (url.includes('/live/')) id = url.split('/live/')[1].split('?')[0];
         else if (url.includes('/embed/')) id = url.split('/embed/')[1].split('?')[0];
-        if (!id) return '';
-        return `https://www.youtube.com/embed/${id}?autoplay=1&mute=${startMuted}&playsinline=1&rel=0&modestbranding=1`;
+
+        if (id && id !== 'live' && !id.startsWith('@')) {
+          return `https://www.youtube.com/embed/${id}?autoplay=1&mute=${startMuted}&playsinline=1&rel=0&modestbranding=1`;
+        }
+
+        // Caso 2: enlace de canal en vivo tipo https://www.youtube.com/@A24com/live o /channel/UC.../live
+        const channelMatch = url.match(/youtube\.com\/(channel\/[^/?#]+|@[^/?#]+)/i);
+        if (channelMatch && channelMatch[1]) {
+          const handleOrChannel = channelMatch[1];
+          // Si es UC..., YouTube soporta live_stream?channel=UC...
+          if (handleOrChannel.startsWith('channel/UC')) {
+            const ucId = handleOrChannel.replace('channel/', '');
+            return `https://www.youtube.com/embed/live_stream?channel=${encodeURIComponent(ucId)}&autoplay=1&mute=${startMuted}&playsinline=1&rel=0&modestbranding=1`;
+          }
+          // Para @usuario/live, intentamos ruta /live con autoplay
+          return `https://www.youtube.com/${handleOrChannel}/live`;
+        }
+
+        return '';
       }
 
       if (type === 'twitch') {
@@ -573,7 +596,6 @@
         return `https://geo.dailymotion.com/player.html?video=${encodeURIComponent(id)}&autoplay=1&mute=${startMuted}`;
       }
 
-      // Iframe externo genérico: intenta enviar parámetros comunes de autoplay
       return appendQueryParams(url, {
         autoplay: '1',
         muted: startMuted === 1 ? '1' : '0'
