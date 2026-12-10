@@ -88,7 +88,6 @@
       outline-offset: 2px;
     }
 
-    /* Fondo sutil de estática/señal caída */
     .signal-lost-bg {
       background: radial-gradient(circle at center, rgba(39, 39, 42, 0.92) 0%, rgba(9, 9, 11, 0.98) 100%);
     }
@@ -309,6 +308,15 @@
       window.navigator.standalone === true ||
       new URLSearchParams(window.location.search).get('app') === '1' ||
       Boolean(window.AndroidInterface);
+
+    // Si la página está en HTTPS y el stream viene en HTTP, intenta actualizar a HTTPS para evitar bloqueo por contenido mixto
+    function normalizeStreamProtocol(url) {
+      if (!url) return '';
+      if (window.location.protocol === 'https:' && /^http:\/\//i.test(url)) {
+        return url.replace(/^http:\/\//i, 'https://');
+      }
+      return url;
+    }
 
     function showOfflineState(customMessage = "Temporalmente sin señal. Cambia al siguiente canal.") {
       const overlay = document.getElementById('offline-overlay');
@@ -548,7 +556,7 @@
       currentIframeEl = null;
       wrapper.innerHTML = '';
 
-      const rawUrl = (ch.url || '').trim();
+      const rawUrl = normalizeStreamProtocol((ch.url || '').trim());
       if (!rawUrl) {
         showOfflineState("Este canal aún no tiene una señal configurada. Cambia al siguiente canal.");
         return;
@@ -576,15 +584,14 @@
         video.addEventListener('volumechange', () => updateMuteIcon(video.muted || video.volume === 0));
         video.addEventListener('error', () => {
           clearTimeout(signalTimeout);
-          showOfflineState("Temporalmente sin señal. Cambia al siguiente canal.");
+          showOfflineState("Temporalmente sin señal (posible bloqueo CORS o protocolo HTTP/HTTPS). Cambia al siguiente canal.");
         });
 
-        // Si en 14 segundos no logra levantar transmisión, muestra aviso profesional
         signalTimeout = setTimeout(() => {
           if (video.readyState < 2) {
-            showOfflineState("La señal tarda demasiado en responder o está caída. Cambia al siguiente canal.");
+            showOfflineState("Temporalmente sin señal o bloqueada por el servidor de origen. Cambia al siguiente canal.");
           }
-        }, 14000);
+        }, 12000);
 
         if (Hls.isSupported()) {
           hlsInstance = new Hls({
@@ -598,7 +605,7 @@
           hlsInstance.on(Hls.Events.ERROR, (event, data) => {
             if (data.fatal) {
               clearTimeout(signalTimeout);
-              showOfflineState("Temporalmente sin señal en este canal. Cambia al siguiente canal.");
+              showOfflineState("Temporalmente sin señal (error de red o CORS). Cambia al siguiente canal.");
             }
           });
         } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
@@ -705,8 +712,9 @@
         else currentVideoEl.pause();
       } else if (currentChannelIndex >= 0) {
         const ch = allChannels[currentChannelIndex];
-        const type = detectStreamType((ch.url || '').trim(), ch.type);
-        renderIframeStream((ch.url || '').trim(), type, true);
+        const cleanUrl = normalizeStreamProtocol((ch.url || '').trim());
+        const type = detectStreamType(cleanUrl, ch.type);
+        renderIframeStream(cleanUrl, type, true);
         document.getElementById('current-status').textContent = "Reintentando reproducción externa...";
       }
       showControlsTemporarily();
@@ -722,9 +730,10 @@
         document.getElementById('current-status').textContent = currentVideoEl.muted ? "Canal silenciado" : "Audio activado";
       } else if (currentChannelIndex >= 0) {
         const ch = allChannels[currentChannelIndex];
-        const type = detectStreamType((ch.url || '').trim(), ch.type);
+        const cleanUrl = normalizeStreamProtocol((ch.url || '').trim());
+        const type = detectStreamType(cleanUrl, ch.type);
         updateMuteIcon(false);
-        renderIframeStream((ch.url || '').trim(), type, true);
+        renderIframeStream(cleanUrl, type, true);
         document.getElementById('current-status').textContent = "Recargando señal externa con audio...";
       }
       showControlsTemporarily();
