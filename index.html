@@ -45,7 +45,7 @@
     video::-webkit-media-controls { display: none !important; }
     video::-webkit-media-controls-enclosure { display: none !important; }
 
-    /* Fullscreen en Móvil, APK, PC y TV */
+    /* Fullscreen estable en Móvil, APK, PC y TV */
     #player-shell:fullscreen,
     #player-shell:-webkit-full-screen {
       width: 100vw !important;
@@ -58,6 +58,7 @@
       display: flex !important;
       align-items: center !important;
       justify-content: center !important;
+      z-index: 9999 !important;
     }
     #player-shell:fullscreen .aspect-video-container,
     #player-shell:-webkit-full-screen .aspect-video-container {
@@ -74,12 +75,25 @@
       object-fit: contain;
     }
 
+    /* En pantalla completa, los controles siempre quedan accesibles */
+    #player-shell:fullscreen #custom-controls-layer,
+    #player-shell:-webkit-full-screen #custom-controls-layer {
+      opacity: 1 !important;
+      pointer-events: none;
+    }
+    #player-shell:fullscreen #custom-controls-layer button,
+    #player-shell:fullscreen #custom-controls-layer input,
+    #player-shell:-webkit-full-screen #custom-controls-layer button,
+    #player-shell:-webkit-full-screen #custom-controls-layer input {
+      pointer-events: auto;
+    }
+
     .controls-fade {
-      transition: opacity 0.25s ease;
+      transition: opacity 0.2s ease;
     }
     .controls-hidden {
-      opacity: 0 !important;
-      pointer-events: none !important;
+      opacity: 0;
+      pointer-events: none;
     }
 
     @media (min-width: 1536px) {
@@ -130,26 +144,26 @@
         </div>
 
         <!-- Controles superpuestos -->
-        <div id="custom-controls-layer" onclick="handlePlayerTap()" class="controls-fade absolute inset-0 z-20 flex flex-col justify-between bg-gradient-to-t from-black/90 via-black/15 to-black/65 p-2.5 sm:p-4">
+        <div id="custom-controls-layer" onclick="handlePlayerTap()" class="controls-fade absolute inset-0 z-30 flex flex-col justify-between bg-gradient-to-t from-black/90 via-black/15 to-black/65 p-2.5 sm:p-4">
 
-          <!-- Arriba: Canal + Botón Activar Audio (solo cuando aplica) -->
+          <!-- Arriba: Nombre del canal + Botón Minimizar visible en pantalla completa -->
           <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0 bg-black/60 backdrop-blur-sm px-2.5 py-1 rounded-full border border-white/10">
+            <div class="flex items-center gap-2 min-w-0 bg-black/65 backdrop-blur-sm px-2.5 py-1 rounded-full border border-white/10 pointer-events-auto">
               <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0"></span>
               <span id="overlay-channel-name" class="text-xs sm:text-sm font-semibold text-white truncate">Canal</span>
             </div>
 
-            <button id="btn-audio-visible" onclick="event.stopPropagation(); toggleMute();" class="hidden px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs items-center gap-1.5 shadow-lg active:scale-95 shrink-0">
-              <i class="fa-solid fa-volume-xmark"></i>
-              <span>Activar audio</span>
+            <button id="btn-fs-top" onclick="event.stopPropagation(); toggleFullscreen();" class="px-3 py-1.5 rounded-full bg-indigo-600/95 hover:bg-indigo-500 text-white font-semibold text-xs flex items-center gap-1.5 shadow-lg active:scale-95 shrink-0 pointer-events-auto">
+              <i id="icon-fs-top" class="fa-solid fa-expand"></i>
+              <span id="label-fs-top">Completa</span>
             </button>
           </div>
 
-          <!-- Abajo: Controles + Anterior/Siguiente al centro + Pantalla Completa -->
+          <!-- Abajo: Play/Pausa + Volumen + Activar Audio al lado | Anterior/Siguiente al centro | PiP + Cast + Pantalla Completa -->
           <div class="flex items-center justify-between gap-2" onclick="event.stopPropagation()">
 
-            <!-- Izquierda: Play/Pausa + Mute + Recargar -->
-            <div class="flex items-center gap-1.5">
+            <!-- Izquierda: Play/Pausa + Volumen + Botón Activar Audio justo al lado -->
+            <div class="flex items-center gap-1.5 flex-wrap pointer-events-auto">
               <button id="btn-play-pause" onclick="togglePlayPause()" title="Play / Pausa" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center shadow-lg active:scale-95">
                 <i id="icon-play-pause" class="fa-solid fa-pause text-xs sm:text-sm"></i>
               </button>
@@ -160,13 +174,19 @@
 
               <input id="volume-slider" type="range" min="0" max="1" step="0.05" value="1" oninput="setVolume(this.value)" title="Volumen" class="hidden md:block w-20 accent-indigo-500 cursor-pointer">
 
+              <!-- Botón Activar audio justo al lado del volumen -->
+              <button id="btn-audio-visible" onclick="toggleMute()" class="hidden px-2.5 py-1.5 rounded-full bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs items-center gap-1 shadow-lg active:scale-95 shrink-0">
+                <i class="fa-solid fa-volume-xmark"></i>
+                <span>Activar audio</span>
+              </button>
+
               <button onclick="reloadChannel()" title="Recargar señal" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-zinc-900/90 hover:bg-zinc-800 text-white border border-white/10 flex items-center justify-center text-xs sm:text-sm active:scale-95">
                 <i class="fa-solid fa-rotate-right"></i>
               </button>
             </div>
 
             <!-- Centro: Cambiar de canal -->
-            <div class="flex items-center gap-1.5 bg-zinc-900/85 border border-white/10 px-2 py-1 rounded-full backdrop-blur-sm">
+            <div class="flex items-center gap-1.5 bg-zinc-900/90 border border-white/10 px-2 py-1 rounded-full backdrop-blur-sm pointer-events-auto">
               <button onclick="prevChannel()" title="Canal Anterior" class="px-2.5 py-1.5 rounded-full hover:bg-zinc-700 text-white flex items-center gap-1 text-xs font-medium active:scale-95">
                 <i class="fa-solid fa-backward-step"></i>
                 <span class="hidden sm:inline">Anterior</span>
@@ -179,7 +199,7 @@
             </div>
 
             <!-- Derecha: PiP (solo PC/Windows) + Cast + Pantalla Completa -->
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 pointer-events-auto">
               <button id="btn-pip-desktop" onclick="togglePiP()" title="Imagen en Imagen (PC)" class="hidden px-2.5 h-9 sm:h-10 rounded-full bg-zinc-900/90 hover:bg-zinc-800 text-white border border-white/10 items-center gap-1.5 text-xs font-medium active:scale-95">
                 <i class="fa-regular fa-clone"></i>
                 <span>PiP</span>
@@ -407,7 +427,6 @@
         document.getElementById('current-status').textContent = "Transmitiendo en vivo con audio";
       } catch (err) {
         if (isApkOrStandalone) {
-          // En APK reintenta sin mute
           video.muted = false;
           updateMuteIcon(false);
           document.getElementById('current-status').textContent = "Reproduciendo señal";
@@ -551,7 +570,6 @@
       const visBtn = document.getElementById('btn-audio-visible');
       icon.className = isMuted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high';
 
-      // Mostrar botón "Activar audio" solo si está silenciado y no está en APK
       const showBtn = Boolean(isMuted && !isApkOrStandalone);
       if (visBtn) {
         visBtn.classList.toggle('hidden', !showBtn);
@@ -660,8 +678,14 @@
       const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
       const icon = document.getElementById('icon-fs');
       const label = document.getElementById('label-fs');
+      const iconTop = document.getElementById('icon-fs-top');
+      const labelTop = document.getElementById('label-fs-top');
+
       if (icon) icon.className = isFs ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
       if (label) label.textContent = isFs ? 'Minimizar' : 'Completa';
+      if (iconTop) iconTop.className = isFs ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
+      if (labelTop) labelTop.textContent = isFs ? 'Minimizar' : 'Completa';
+
       if (!isFs && screen.orientation && screen.orientation.unlock) {
         screen.orientation.unlock();
       }
@@ -672,15 +696,20 @@
     document.addEventListener('webkitfullscreenchange', syncFullscreenState);
 
     function showControlsTemporarily() {
+      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
       const layer = document.getElementById('custom-controls-layer');
       layer.classList.remove('controls-hidden');
       clearTimeout(controlsTimer);
-      controlsTimer = setTimeout(() => {
-        layer.classList.add('controls-hidden');
-      }, 3500);
+      if (!isFs) {
+        controlsTimer = setTimeout(() => {
+          layer.classList.add('controls-hidden');
+        }, 3500);
+      }
     }
 
     window.handlePlayerTap = () => {
+      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      if (isFs) return; // En pantalla completa se mantienen siempre visibles
       const layer = document.getElementById('custom-controls-layer');
       if (layer.classList.contains('controls-hidden')) {
         showControlsTemporarily();
