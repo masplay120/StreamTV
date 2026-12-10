@@ -88,6 +88,11 @@
       outline-offset: 2px;
     }
 
+    /* Fondo sutil de estática/señal caída */
+    .signal-lost-bg {
+      background: radial-gradient(circle at center, rgba(39, 39, 42, 0.92) 0%, rgba(9, 9, 11, 0.98) 100%);
+    }
+
     @media (min-width: 1536px) {
       .tv-container { max-width: 1600px; }
     }
@@ -132,6 +137,32 @@
           <div id="player-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-zinc-500 gap-3">
             <i class="fa-solid fa-circle-notch fa-spin text-3xl text-indigo-500"></i>
             <p class="text-sm">Cargando señal...</p>
+          </div>
+        </div>
+
+        <!-- Pantalla Profesional de "Temporalmente sin señal" -->
+        <div id="offline-overlay" class="hidden absolute inset-0 z-20 signal-lost-bg flex-col items-center justify-center text-center p-5 sm:p-8">
+          <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center mb-3 shadow-lg">
+            <i class="fa-solid fa-tower-broadcast text-amber-400 text-2xl sm:text-3xl animate-pulse"></i>
+          </div>
+          <span class="text-[11px] uppercase tracking-widest font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-full mb-2">
+            Aviso de Transmisión
+          </span>
+          <h3 class="text-lg sm:text-2xl font-bold text-white tracking-tight">
+            Temporalmente sin señal
+          </h3>
+          <p id="offline-subtext" class="text-xs sm:text-sm text-zinc-400 max-w-md mt-1.5">
+            La transmisión de este canal no está disponible en este momento. Cambia al siguiente canal para seguir viendo.
+          </p>
+          <div class="flex items-center gap-2.5 mt-5">
+            <button onclick="reloadChannel()" class="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs sm:text-sm font-medium flex items-center gap-2 transition active:scale-95">
+              <i class="fa-solid fa-rotate-right"></i>
+              <span>Reintentar</span>
+            </button>
+            <button onclick="nextChannel()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-lg shadow-indigo-500/25 transition active:scale-95">
+              <span>Siguiente canal</span>
+              <i class="fa-solid fa-forward-step"></i>
+            </button>
           </div>
         </div>
 
@@ -271,12 +302,33 @@
     let currentVideoEl = null;
     let currentIframeEl = null;
     let controlsTimer = null;
+    let signalTimeout = null;
 
     const isApkOrStandalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       window.navigator.standalone === true ||
       new URLSearchParams(window.location.search).get('app') === '1' ||
       Boolean(window.AndroidInterface);
+
+    function showOfflineState(customMessage = "Temporalmente sin señal. Cambia al siguiente canal.") {
+      const overlay = document.getElementById('offline-overlay');
+      const subtext = document.getElementById('offline-subtext');
+      const statusEl = document.getElementById('current-status');
+      if (subtext) subtext.textContent = customMessage;
+      if (statusEl) statusEl.textContent = "Temporalmente sin señal — cambia al siguiente canal";
+      if (overlay) {
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+      }
+    }
+
+    function hideOfflineState() {
+      const overlay = document.getElementById('offline-overlay');
+      if (overlay) {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+      }
+    }
 
     function configurePlatformUI() {
       const isTouchMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || ('ontouchstart' in window && window.innerWidth < 1024);
@@ -410,6 +462,8 @@
     }
 
     async function startVideoPlayback(video) {
+      clearTimeout(signalTimeout);
+      hideOfflineState();
       video.muted = false;
       updateMuteIcon(false);
       try {
@@ -433,13 +487,14 @@
       const wrapper = document.getElementById('player-wrapper');
       wrapper.innerHTML = '';
       currentIframeEl = null;
+      clearTimeout(signalTimeout);
 
       const muteParam = (!forceUnmuted && !isApkOrStandalone && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) ? 1 : 0;
       updateMuteIcon(muteParam === 1);
 
       const embedUrl = buildEmbedUrl(rawUrl, type, muteParam);
       if (!embedUrl) {
-        document.getElementById('current-status').textContent = "Enlace inválido para reproductor externo";
+        showOfflineState("La URL de este canal no es válida o no está disponible. Cambia al siguiente canal.");
         return;
       }
 
@@ -449,14 +504,19 @@
       iframe.allowFullscreen = true;
       iframe.setAttribute("allowtransparency", "true");
       iframe.referrerPolicy = "strict-origin-when-cross-origin";
+
+      iframe.onload = () => {
+        clearTimeout(signalTimeout);
+        hideOfflineState();
+      };
+      iframe.onerror = () => {
+        clearTimeout(signalTimeout);
+        showOfflineState("Temporalmente sin señal en este reproductor. Cambia al siguiente canal.");
+      };
+
       wrapper.appendChild(iframe);
       currentIframeEl = iframe;
-
-      if (type === 'youtube' && rawUrl.includes('/live')) {
-        document.getElementById('current-status').textContent = "Señal en vivo de YouTube (/live) — si no carga, toca Recargar o cambia a watch?v=";
-      } else {
-        document.getElementById('current-status').textContent = `Señal externa (${type.toUpperCase()})`;
-      }
+      document.getElementById('current-status').textContent = `Señal externa (${type.toUpperCase()})`;
     }
 
     window.playChannel = (channelId) => {
@@ -464,6 +524,9 @@
       if (idx === -1) return;
       currentChannelIndex = idx;
       const ch = allChannels[idx];
+
+      hideOfflineState();
+      clearTimeout(signalTimeout);
 
       document.getElementById('current-title').textContent = ch.name;
 
@@ -486,6 +549,11 @@
       wrapper.innerHTML = '';
 
       const rawUrl = (ch.url || '').trim();
+      if (!rawUrl) {
+        showOfflineState("Este canal aún no tiene una señal configurada. Cambia al siguiente canal.");
+        return;
+      }
+
       const type = detectStreamType(rawUrl, ch.type);
 
       if (type === 'hls') {
@@ -499,9 +567,24 @@
         wrapper.appendChild(video);
         currentVideoEl = video;
 
-        video.addEventListener('play', () => updatePlayPauseIcon(false));
+        video.addEventListener('play', () => {
+          clearTimeout(signalTimeout);
+          hideOfflineState();
+          updatePlayPauseIcon(false);
+        });
         video.addEventListener('pause', () => updatePlayPauseIcon(true));
         video.addEventListener('volumechange', () => updateMuteIcon(video.muted || video.volume === 0));
+        video.addEventListener('error', () => {
+          clearTimeout(signalTimeout);
+          showOfflineState("Temporalmente sin señal. Cambia al siguiente canal.");
+        });
+
+        // Si en 14 segundos no logra levantar transmisión, muestra aviso profesional
+        signalTimeout = setTimeout(() => {
+          if (video.readyState < 2) {
+            showOfflineState("La señal tarda demasiado en responder o está caída. Cambia al siguiente canal.");
+          }
+        }, 14000);
 
         if (Hls.isSupported()) {
           hlsInstance = new Hls({
@@ -514,7 +597,8 @@
           hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => startVideoPlayback(video));
           hlsInstance.on(Hls.Events.ERROR, (event, data) => {
             if (data.fatal) {
-              document.getElementById('current-status').textContent = "Señal HLS no disponible o bloqueada por CORS";
+              clearTimeout(signalTimeout);
+              showOfflineState("Temporalmente sin señal en este canal. Cambia al siguiente canal.");
             }
           });
         } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
@@ -554,7 +638,6 @@
       const host = window.location.hostname || 'localhost';
 
       if (type === 'youtube') {
-        // Caso 1: enlace con ID de video directo
         let id = '';
         if (url.includes('v=')) id = url.split('v=')[1].split('&')[0];
         else if (url.includes('youtu.be/')) id = url.split('youtu.be/')[1].split('?')[0];
@@ -565,17 +648,14 @@
           return `https://www.youtube.com/embed/${id}?autoplay=1&mute=${startMuted}&playsinline=1&rel=0&modestbranding=1`;
         }
 
-        // Caso 2: enlace de canal en vivo tipo https://www.youtube.com/@A24com/live o /channel/UC.../live
         const channelMatch = url.match(/youtube\.com\/(channel\/[^/?#]+|@[^/?#]+)/i);
         if (channelMatch && channelMatch[1]) {
           const handleOrChannel = channelMatch[1];
-          // Si es UC..., YouTube soporta live_stream?channel=UC...
           if (handleOrChannel.startsWith('channel/UC')) {
             const ucId = handleOrChannel.replace('channel/', '');
             return `https://www.youtube.com/embed/live_stream?channel=${encodeURIComponent(ucId)}&autoplay=1&mute=${startMuted}&playsinline=1&rel=0&modestbranding=1`;
           }
-          // Para @usuario/live, intentamos ruta /live con autoplay
-          return `https://www.youtube.com/${handleOrChannel}/live`;
+          return '';
         }
 
         return '';
