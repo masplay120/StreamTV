@@ -83,13 +83,20 @@
       pointer-events: none !important;
     }
 
-    button:focus-visible {
-      outline: 2px solid #818cf8;
+    /* [MOD 2] Indicador visual central de volumen físico */
+    #volume-hud {
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .tv-focusable:focus,
+    button:focus-visible,
+    input:focus-visible {
+      outline: 3px solid #818cf8 !important;
       outline-offset: 2px;
     }
 
     .signal-lost-bg {
-      background: radial-gradient(circle at center, rgba(39, 39, 42, 0.92) 0%, rgba(9, 9, 11, 0.98) 100%);
+      background: radial-gradient(circle at center, rgba(39, 39, 42, 0.94) 0%, rgba(9, 9, 11, 0.99) 100%);
     }
 
     @media (min-width: 1536px) {
@@ -135,42 +142,42 @@
         <div id="player-wrapper" class="aspect-video-container">
           <div id="player-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-zinc-500 gap-3">
             <i class="fa-solid fa-circle-notch fa-spin text-3xl text-indigo-500"></i>
-            <p class="text-sm">Cargando señal...</p>
           </div>
         </div>
 
-        <!-- Pantalla Profesional de "Temporalmente sin señal" -->
-        <div id="offline-overlay" class="hidden absolute inset-0 z-20 signal-lost-bg flex-col items-center justify-center text-center p-5 sm:p-8">
-          <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center mb-3 shadow-lg">
-            <i class="fa-solid fa-tower-broadcast text-amber-400 text-2xl sm:text-3xl animate-pulse"></i>
-          </div>
-          <span class="text-[11px] uppercase tracking-widest font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-full mb-2">
-            Aviso de Transmisión
-          </span>
-          <h3 class="text-lg sm:text-2xl font-bold text-white tracking-tight">
-            Temporalmente sin señal
-          </h3>
-          <p id="offline-subtext" class="text-xs sm:text-sm text-zinc-400 max-w-md mt-1.5">
-            La transmisión de este canal no está disponible en este momento. Cambia al siguiente canal para seguir viendo.
+        <!-- [MOD 5] Pantalla de error amigable sin botones de reintentar/siguiente ni mensajes técnicos -->
+        <div id="offline-overlay" class="hidden absolute inset-0 z-20 signal-lost-bg flex-col items-center justify-center text-center p-6">
+          <p class="text-sm sm:text-lg font-semibold text-zinc-100">
+            Temporalmente sin señal. Cambia al siguiente canal.
           </p>
-          <div class="flex items-center gap-2.5 mt-5">
-            <button onclick="reloadChannel()" class="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs sm:text-sm font-medium flex items-center gap-2 transition active:scale-95">
-              <i class="fa-solid fa-rotate-right"></i>
-              <span>Reintentar</span>
-            </button>
-            <button onclick="nextChannel()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-lg shadow-indigo-500/25 transition active:scale-95">
-              <span>Siguiente canal</span>
-              <i class="fa-solid fa-forward-step"></i>
-            </button>
+        </div>
+
+        <!-- [MOD 2] Overlay central temporal para botones físicos de volumen -->
+        <div id="volume-hud" class="hidden pointer-events-none absolute inset-0 z-40 items-center justify-center">
+          <div class="bg-zinc-950/90 border border-white/15 px-5 py-4 rounded-2xl shadow-2xl flex flex-col items-center gap-2 min-w-[130px]">
+            <i id="volume-hud-icon" class="fa-solid fa-volume-high text-2xl text-indigo-400"></i>
+            <span id="volume-hud-value" class="text-sm font-bold text-white tabular-nums">100%</span>
+            <div class="w-24 h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+              <div id="volume-hud-bar" class="h-full bg-indigo-500 transition-all duration-150" style="width: 100%;"></div>
+            </div>
           </div>
         </div>
 
-        <!-- Menú único inferior del reproductor -->
-        <div id="custom-controls-layer" onclick="handlePlayerTap()" class="controls-fade absolute inset-0 z-30 flex flex-col justify-end bg-gradient-to-t from-black/90 via-transparent to-transparent p-2.5 sm:p-4">
+        <!-- [MOD 4] Menú superpuesto con nombre del canal arriba y controles abajo -->
+        <div id="custom-controls-layer" onclick="handlePlayerTap()" class="controls-fade absolute inset-0 z-30 flex flex-col justify-between bg-gradient-to-b from-black/80 via-transparent to-black/90 p-2.5 sm:p-4">
 
+          <!-- Encabezado superior superpuesto con el nombre del canal -->
+          <div class="flex items-center justify-between gap-2" onclick="event.stopPropagation()">
+            <div class="flex items-center gap-2.5 bg-black/60 backdrop-blur-sm border border-white/10 px-3 py-1.5 rounded-lg max-w-full">
+              <img id="overlay-channel-logo" src="" alt="" class="w-6 h-6 rounded object-contain bg-zinc-900 p-0.5 hidden shrink-0">
+              <span id="overlay-channel-name" class="text-xs sm:text-sm font-bold text-white truncate"></span>
+            </div>
+          </div>
+
+          <!-- Barra inferior de controles -->
           <div class="flex items-center justify-between gap-2" onclick="event.stopPropagation()">
 
-            <!-- Izquierda: Play/Pausa + Volumen + Botón Activar Audio justo al lado -->
+            <!-- Izquierda: Play/Pausa + Mute/Activar Audio (sin barra de volumen nativa) -->
             <div class="flex items-center gap-1.5 flex-wrap">
               <button id="btn-play-pause" onclick="togglePlayPause()" title="Play / Pausa" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center shadow-lg active:scale-95">
                 <i id="icon-play-pause" class="fa-solid fa-pause text-xs sm:text-sm"></i>
@@ -179,8 +186,6 @@
               <button id="btn-mute" onclick="toggleMute()" title="Sonido" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-zinc-900/90 hover:bg-zinc-800 text-white border border-white/10 flex items-center justify-center text-xs sm:text-sm active:scale-95">
                 <i id="icon-mute" class="fa-solid fa-volume-high"></i>
               </button>
-
-              <input id="volume-slider" type="range" min="0" max="1" step="0.05" value="1" oninput="setVolume(this.value)" title="Volumen" class="hidden md:block w-20 accent-indigo-500 cursor-pointer">
 
               <button id="btn-audio-visible" onclick="toggleMute()" class="hidden px-2.5 py-1.5 rounded-full bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs items-center gap-1 shadow-lg active:scale-95 shrink-0">
                 <i class="fa-solid fa-volume-xmark"></i>
@@ -205,19 +210,13 @@
               </button>
             </div>
 
-            <!-- Derecha: PiP (solo PC) + Cast + Pantalla Completa / Minimizar -->
+            <!-- [MOD 1] Derecha: PiP solo icono, sin Chromecast, y minimizar solo icono en Android móvil -->
             <div class="flex items-center gap-1.5">
-              <button id="btn-pip-desktop" onclick="togglePiP()" title="Imagen en Imagen (PC)" class="hidden px-2.5 h-9 sm:h-10 rounded-full bg-zinc-900/90 hover:bg-zinc-800 text-white border border-white/10 items-center gap-1.5 text-xs font-medium active:scale-95">
+              <button id="btn-pip-desktop" onclick="togglePiP()" title="Imagen en Imagen" aria-label="Imagen en Imagen" class="hidden w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-zinc-900/90 hover:bg-zinc-800 text-white border border-white/10 items-center justify-center text-xs sm:text-sm active:scale-95">
                 <i class="fa-regular fa-clone"></i>
-                <span>PiP</span>
               </button>
 
-              <button onclick="triggerCast()" title="Enviar a Chromecast" class="px-2.5 h-9 sm:h-10 rounded-full bg-zinc-900/90 hover:bg-zinc-800 text-white border border-white/10 flex items-center gap-1.5 text-xs font-medium active:scale-95">
-                <i class="fa-brands fa-chromecast"></i>
-                <span class="hidden md:inline">Cast</span>
-              </button>
-
-              <button onclick="toggleFullscreen()" title="Pantalla Completa / Minimizar" class="px-3 h-9 sm:h-10 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1.5 text-xs sm:text-sm font-medium shadow-lg active:scale-95">
+              <button onclick="toggleFullscreen()" title="Pantalla Completa / Minimizar" aria-label="Pantalla Completa / Minimizar" class="px-3 h-9 sm:h-10 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center gap-1.5 text-xs sm:text-sm font-medium shadow-lg active:scale-95">
                 <i id="icon-fs" class="fa-solid fa-expand"></i>
                 <span id="label-fs" class="hidden sm:inline">Completa</span>
               </button>
@@ -227,17 +226,11 @@
         </div>
       </div>
 
-      <!-- Barra inferior con info del canal -->
-      <div class="bg-zinc-900/85 border border-zinc-800 rounded-xl p-3 sm:p-4 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <img id="current-logo" src="" alt="" class="w-11 h-11 sm:w-12 sm:h-12 rounded-lg object-contain bg-zinc-950 p-1 border border-zinc-800 shrink-0 hidden">
-          <div class="min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
-              <h2 id="current-title" class="font-bold text-base sm:text-lg text-white truncate">Selecciona un canal</h2>
-              <span id="current-category" class="text-[11px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full border border-indigo-500/30 hidden"></span>
-            </div>
-            <p id="current-status" class="text-xs text-zinc-400 mt-0.5 truncate">Listo para reproducir</p>
-          </div>
+      <!-- [MOD 4] Barra inferior limpia sin textos de estado ni descripciones técnicas -->
+      <div class="bg-zinc-900/85 border border-zinc-800 rounded-xl p-3 sm:p-4 flex items-center gap-3">
+        <img id="current-logo" src="" alt="" class="w-11 h-11 sm:w-12 sm:h-12 rounded-lg object-contain bg-zinc-950 p-1 border border-zinc-800 shrink-0 hidden">
+        <div class="min-w-0">
+          <h2 id="current-title" class="font-bold text-base sm:text-lg text-white truncate"></h2>
         </div>
       </div>
 
@@ -252,6 +245,7 @@
           <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 text-sm"></i>
           <input type="text" id="search-input" placeholder="Buscar canal..." class="w-full bg-zinc-950 border border-zinc-800 rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 transition">
         </div>
+        <!-- [MOD 6] Contenedor de filtros individuales de categoría -->
         <div id="category-filters" class="flex gap-1.5 overflow-x-auto pb-1 text-xs"></div>
       </div>
 
@@ -302,6 +296,8 @@
     let currentIframeEl = null;
     let controlsTimer = null;
     let signalTimeout = null;
+    let volumeHudTimer = null;
+    let physicalVolumeLevel = 1; // [MOD 2] Nivel lógico para HUD de volumen físico
 
     const isApkOrStandalone =
       window.matchMedia('(display-mode: standalone)').matches ||
@@ -309,21 +305,20 @@
       new URLSearchParams(window.location.search).get('app') === '1' ||
       Boolean(window.AndroidInterface);
 
-    // Si la página está en HTTPS y el stream viene en HTTP, intenta actualizar a HTTPS para evitar bloqueo por contenido mixto
-    function normalizeStreamProtocol(url) {
-      if (!url) return '';
-      if (window.location.protocol === 'https:' && /^http:\/\//i.test(url)) {
-        return url.replace(/^http:\/\//i, 'https://');
-      }
-      return url;
+    const isAndroidMobile = /Android/i.test(navigator.userAgent) && !/TV|BRAVIA|AFT|Shield/i.test(navigator.userAgent);
+
+    // [MOD 6] Extrae un array limpio de categorías individuales desde string o array
+    function parseChannelCategories(rawCategory) {
+      if (!rawCategory) return [];
+      const list = Array.isArray(rawCategory)
+        ? rawCategory
+        : String(rawCategory).split(/[,/|]+/);
+      return [...new Set(list.map(item => String(item).trim()).filter(Boolean))];
     }
 
-    function showOfflineState(customMessage = "Temporalmente sin señal. Cambia al siguiente canal.") {
+    // [MOD 5] Muestra únicamente el mensaje amigable solicitado sin detalles técnicos
+    function showOfflineState() {
       const overlay = document.getElementById('offline-overlay');
-      const subtext = document.getElementById('offline-subtext');
-      const statusEl = document.getElementById('current-status');
-      if (subtext) subtext.textContent = customMessage;
-      if (statusEl) statusEl.textContent = "Temporalmente sin señal — cambia al siguiente canal";
       if (overlay) {
         overlay.classList.remove('hidden');
         overlay.classList.add('flex');
@@ -336,6 +331,37 @@
         overlay.classList.add('hidden');
         overlay.classList.remove('flex');
       }
+    }
+
+    // [MOD 2] Muestra el indicador central solo ante pulsación física de volumen o cambio real en el video
+    function triggerVolumeHud(level01, isMuted = false) {
+      const hud = document.getElementById('volume-hud');
+      const icon = document.getElementById('volume-hud-icon');
+      const valueEl = document.getElementById('volume-hud-value');
+      const barEl = document.getElementById('volume-hud-bar');
+      if (!hud || !icon || !valueEl || !barEl) return;
+
+      const clamped = Math.max(0, Math.min(1, Number(level01)));
+      const pct = isMuted ? 0 : Math.round(clamped * 100);
+
+      valueEl.textContent = `${pct}%`;
+      barEl.style.width = `${pct}%`;
+
+      if (pct === 0 || isMuted) {
+        icon.className = 'fa-solid fa-volume-xmark text-2xl text-rose-400';
+      } else if (pct < 50) {
+        icon.className = 'fa-solid fa-volume-low text-2xl text-indigo-400';
+      } else {
+        icon.className = 'fa-solid fa-volume-high text-2xl text-indigo-400';
+      }
+
+      hud.classList.remove('hidden');
+      hud.classList.add('flex');
+      clearTimeout(volumeHudTimer);
+      volumeHudTimer = setTimeout(() => {
+        hud.classList.add('hidden');
+        hud.classList.remove('flex');
+      }, 1400);
     }
 
     function configurePlatformUI() {
@@ -353,21 +379,52 @@
       else if (isTouchMobile) badge.textContent = 'MÓVIL';
       else if (window.innerWidth >= 1366) badge.textContent = 'PC / TV';
       else badge.textContent = 'WEB';
+
+      syncFullscreenState();
     }
     configurePlatformUI();
     window.addEventListener('resize', configurePlatformUI);
 
+    // [MOD 2 & MOD 3] Flechas cambian de canal; botones físicos de volumen muestran el HUD central
     document.addEventListener('keydown', (e) => {
       if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I','J','C'].includes(e.key.toUpperCase())) || (e.ctrlKey && e.key.toUpperCase() === 'U')) {
         e.preventDefault();
       }
+
+      // Botones físicos de volumen en Android móvil / Android TV / PC
+      const isVolUp = ['AudioVolumeUp', 'VolumeUp'].includes(e.key) || e.keyCode === 24;
+      const isVolDown = ['AudioVolumeDown', 'VolumeDown'].includes(e.key) || e.keyCode === 25;
+      const isVolMute = ['AudioVolumeMute', 'VolumeMute'].includes(e.key) || e.keyCode === 164;
+
+      if (isVolUp || isVolDown || isVolMute) {
+        if (currentVideoEl) {
+          if (isVolUp) {
+            currentVideoEl.muted = false;
+            currentVideoEl.volume = Math.min(1, Number((currentVideoEl.volume + 0.1).toFixed(2)));
+          } else if (isVolDown) {
+            currentVideoEl.volume = Math.max(0, Number((currentVideoEl.volume - 0.1).toFixed(2)));
+            if (currentVideoEl.volume === 0) currentVideoEl.muted = true;
+          } else if (isVolMute) {
+            currentVideoEl.muted = !currentVideoEl.muted;
+          }
+          physicalVolumeLevel = currentVideoEl.volume;
+          triggerVolumeHud(currentVideoEl.volume, currentVideoEl.muted);
+        } else {
+          if (isVolUp) physicalVolumeLevel = Math.min(1, Number((physicalVolumeLevel + 0.1).toFixed(2)));
+          else if (isVolDown) physicalVolumeLevel = Math.max(0, Number((physicalVolumeLevel - 0.1).toFixed(2)));
+          triggerVolumeHud(physicalVolumeLevel, physicalVolumeLevel === 0);
+        }
+        return;
+      }
+
       if (document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
         const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
 
-        if (['ChannelUp', 'MediaTrackNext', 'ArrowUp', 'ArrowRight'].includes(e.key)) {
+        // [MOD 3] Navegación por flechas Arriba/Abajo/Izquierda/Derecha para cambiar de canal
+        if (['ArrowUp', 'ArrowRight', 'ChannelUp', 'MediaTrackNext'].includes(e.key)) {
           e.preventDefault();
           nextChannel();
-        } else if (['ChannelDown', 'MediaTrackPrevious', 'ArrowDown', 'ArrowLeft'].includes(e.key)) {
+        } else if (['ArrowDown', 'ArrowLeft', 'ChannelDown', 'MediaTrackPrevious'].includes(e.key)) {
           e.preventDefault();
           prevChannel();
         } else if (e.key === 'MediaPlayPause' || e.key === ' ') {
@@ -395,7 +452,7 @@
           if (data.topCode) injectAd('ad-top', data.topCode);
           if (data.bottomCode) injectAd('ad-bottom', data.bottomCode);
         }
-      } catch (err) { console.error("Error cargando anuncios:", err); }
+      } catch (err) {}
     }
 
     function injectAd(containerId, htmlCode) {
@@ -413,7 +470,12 @@
     onSnapshot(qChannels, (snapshot) => {
       allChannels = [];
       snapshot.forEach((doc) => {
-        allChannels.push({ id: doc.id, ...doc.data() });
+        const rawData = doc.data();
+        allChannels.push({
+          id: doc.id,
+          ...rawData,
+          categoriesList: parseChannelCategories(rawData.category)
+        });
       });
       renderCategories();
       filterAndRenderChannels();
@@ -423,11 +485,17 @@
       }
     });
 
+    // [MOD 6] Cada categoría se muestra de forma individual y separada en el selector superior
     function renderCategories() {
-      const categories = ['Todos', ...new Set(allChannels.map(c => c.category).filter(Boolean))];
+      const individualCategories = new Set();
+      allChannels.forEach(ch => {
+        parseChannelCategories(ch.category).forEach(cat => individualCategories.add(cat));
+      });
+
+      const categories = ['Todos', ...Array.from(individualCategories)];
       const container = document.getElementById('category-filters');
       container.innerHTML = categories.map(cat => `
-        <button onclick="setCategory('${cat}')" class="px-3 py-1 rounded-full whitespace-nowrap transition ${activeCategory === cat ? 'bg-indigo-600 text-white font-medium' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'}">
+        <button onclick="setCategory('${cat.replace(/'/g, "\\'")}')" class="tv-focusable px-3 py-1 rounded-full whitespace-nowrap transition ${activeCategory === cat ? 'bg-indigo-600 text-white font-medium' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'}">
           ${cat}
         </button>
       `).join('');
@@ -441,11 +509,13 @@
 
     document.getElementById('search-input').addEventListener('input', filterAndRenderChannels);
 
+    // [MOD 6] En la lista de canales, si tiene múltiples categorías, se muestran juntas al lado del nombre
     function filterAndRenderChannels() {
       const term = document.getElementById('search-input').value.toLowerCase();
       filteredChannels = allChannels.filter(ch => {
-        const matchesCat = activeCategory === 'Todos' || ch.category === activeCategory;
-        const matchesSearch = ch.name.toLowerCase().includes(term);
+        const cats = ch.categoriesList || parseChannelCategories(ch.category);
+        const matchesCat = activeCategory === 'Todos' || cats.includes(activeCategory);
+        const matchesSearch = (ch.name || '').toLowerCase().includes(term);
         return matchesCat && matchesSearch;
       });
 
@@ -456,17 +526,26 @@
       }
 
       const currentId = allChannels[currentChannelIndex]?.id;
-      listEl.innerHTML = filteredChannels.map((ch, idx) => `
-        <div onclick="playChannel('${ch.id}')" class="flex items-center gap-3 p-3 cursor-pointer hover:bg-zinc-800/60 transition ${ch.id === currentId ? 'channel-active' : ''}">
-          <span class="text-xs font-mono text-zinc-500 w-5 text-right">${idx + 1}</span>
-          <img src="${ch.logo || 'https://via.placeholder.com/40/18181b/6366f1?text=TV'}" loading="lazy" class="w-10 h-10 rounded-lg object-contain bg-zinc-950 p-1 border border-zinc-800 shrink-0">
-          <div class="min-w-0 flex-1">
-            <h4 class="text-sm font-medium text-zinc-100 truncate">${ch.name}</h4>
-            <span class="text-[11px] text-zinc-400">${ch.category || 'General'}</span>
+      listEl.innerHTML = filteredChannels.map((ch, idx) => {
+        const cats = ch.categoriesList || parseChannelCategories(ch.category);
+        const badgesHtml = cats.map(c =>
+          `<span class="text-[10px] bg-zinc-800 text-indigo-300 border border-zinc-700/80 px-1.5 py-0.5 rounded-md whitespace-nowrap">${c}</span>`
+        ).join('');
+
+        return `
+          <div tabindex="0" onclick="playChannel('${ch.id}')" onkeydown="if(event.key==='Enter'){playChannel('${ch.id}')}" class="tv-focusable flex items-center gap-3 p-3 cursor-pointer hover:bg-zinc-800/60 transition ${ch.id === currentId ? 'channel-active' : ''}">
+            <span class="text-xs font-mono text-zinc-500 w-5 text-right">${idx + 1}</span>
+            <img src="${ch.logo || 'https://via.placeholder.com/40/18181b/6366f1?text=TV'}" loading="lazy" class="w-10 h-10 rounded-lg object-contain bg-zinc-950 p-1 border border-zinc-800 shrink-0">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <h4 class="text-sm font-medium text-zinc-100 truncate">${ch.name}</h4>
+                ${badgesHtml}
+              </div>
+            </div>
+            ${ch.id === currentId ? '<i class="fa-solid fa-volume-high text-indigo-400 text-xs animate-pulse"></i>' : ''}
           </div>
-          ${ch.id === currentId ? '<i class="fa-solid fa-volume-high text-indigo-400 text-xs animate-pulse"></i>' : ''}
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     async function startVideoPlayback(video) {
@@ -476,17 +555,14 @@
       updateMuteIcon(false);
       try {
         await video.play();
-        document.getElementById('current-status').textContent = "Transmitiendo en vivo con audio";
       } catch (err) {
         if (isApkOrStandalone) {
           video.muted = false;
           updateMuteIcon(false);
-          document.getElementById('current-status').textContent = "Reproduciendo señal";
         } else {
           video.muted = true;
           updateMuteIcon(true);
           try { await video.play(); } catch (e2) {}
-          document.getElementById('current-status').textContent = "Toca 'Activar audio' para escuchar";
         }
       }
     }
@@ -502,7 +578,7 @@
 
       const embedUrl = buildEmbedUrl(rawUrl, type, muteParam);
       if (!embedUrl) {
-        showOfflineState("La URL de este canal no es válida o no está disponible. Cambia al siguiente canal.");
+        showOfflineState();
         return;
       }
 
@@ -519,12 +595,11 @@
       };
       iframe.onerror = () => {
         clearTimeout(signalTimeout);
-        showOfflineState("Temporalmente sin señal en este reproductor. Cambia al siguiente canal.");
+        showOfflineState();
       };
 
       wrapper.appendChild(iframe);
       currentIframeEl = iframe;
-      document.getElementById('current-status').textContent = `Señal externa (${type.toUpperCase()})`;
     }
 
     window.playChannel = (channelId) => {
@@ -536,17 +611,22 @@
       hideOfflineState();
       clearTimeout(signalTimeout);
 
-      document.getElementById('current-title').textContent = ch.name;
-
-      const catEl = document.getElementById('current-category');
-      catEl.textContent = ch.category || 'En Vivo';
-      catEl.classList.remove('hidden');
+      // [MOD 4] Actualiza título inferior y nombre superpuesto sobre el video sin textos técnicos
+      document.getElementById('current-title').textContent = ch.name || '';
+      const overlayName = document.getElementById('overlay-channel-name');
+      if (overlayName) overlayName.textContent = ch.name || '';
 
       const logoEl = document.getElementById('current-logo');
-      if (ch.logo) { logoEl.src = ch.logo; logoEl.classList.remove('hidden'); }
-      else { logoEl.classList.add('hidden'); }
+      const overlayLogo = document.getElementById('overlay-channel-logo');
+      if (ch.logo) {
+        logoEl.src = ch.logo;
+        logoEl.classList.remove('hidden');
+        if (overlayLogo) { overlayLogo.src = ch.logo; overlayLogo.classList.remove('hidden'); }
+      } else {
+        logoEl.classList.add('hidden');
+        if (overlayLogo) overlayLogo.classList.add('hidden');
+      }
 
-      document.getElementById('current-status').textContent = "Conectando transmisión...";
       filterAndRenderChannels();
       showControlsTemporarily();
 
@@ -556,15 +636,20 @@
       currentIframeEl = null;
       wrapper.innerHTML = '';
 
-      const rawUrl = normalizeStreamProtocol((ch.url || '').trim());
+      const rawUrl = (ch.url || '').trim();
       if (!rawUrl) {
-        showOfflineState("Este canal aún no tiene una señal configurada. Cambia al siguiente canal.");
+        showOfflineState();
         return;
       }
 
       const type = detectStreamType(rawUrl, ch.type);
 
       if (type === 'hls') {
+        if (window.location.protocol === 'https:' && /^http:\/\//i.test(rawUrl)) {
+          showOfflineState();
+          return;
+        }
+
         const video = document.createElement('video');
         video.controls = false;
         video.autoplay = true;
@@ -581,15 +666,17 @@
           updatePlayPauseIcon(false);
         });
         video.addEventListener('pause', () => updatePlayPauseIcon(true));
-        video.addEventListener('volumechange', () => updateMuteIcon(video.muted || video.volume === 0));
+        video.addEventListener('volumechange', () => {
+          updateMuteIcon(video.muted || video.volume === 0);
+        });
         video.addEventListener('error', () => {
           clearTimeout(signalTimeout);
-          showOfflineState("Temporalmente sin señal (posible bloqueo CORS o protocolo HTTP/HTTPS). Cambia al siguiente canal.");
+          showOfflineState();
         });
 
         signalTimeout = setTimeout(() => {
           if (video.readyState < 2) {
-            showOfflineState("Temporalmente sin señal o bloqueada por el servidor de origen. Cambia al siguiente canal.");
+            showOfflineState();
           }
         }, 12000);
 
@@ -605,7 +692,7 @@
           hlsInstance.on(Hls.Events.ERROR, (event, data) => {
             if (data.fatal) {
               clearTimeout(signalTimeout);
-              showOfflineState("Temporalmente sin señal (error de red o CORS). Cambia al siguiente canal.");
+              showOfflineState();
             }
           });
         } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
@@ -712,10 +799,9 @@
         else currentVideoEl.pause();
       } else if (currentChannelIndex >= 0) {
         const ch = allChannels[currentChannelIndex];
-        const cleanUrl = normalizeStreamProtocol((ch.url || '').trim());
+        const cleanUrl = (ch.url || '').trim();
         const type = detectStreamType(cleanUrl, ch.type);
         renderIframeStream(cleanUrl, type, true);
-        document.getElementById('current-status').textContent = "Reintentando reproducción externa...";
       }
       showControlsTemporarily();
     };
@@ -727,60 +813,25 @@
           currentVideoEl.play().catch(() => {});
         }
         updateMuteIcon(currentVideoEl.muted);
-        document.getElementById('current-status').textContent = currentVideoEl.muted ? "Canal silenciado" : "Audio activado";
       } else if (currentChannelIndex >= 0) {
         const ch = allChannels[currentChannelIndex];
-        const cleanUrl = normalizeStreamProtocol((ch.url || '').trim());
+        const cleanUrl = (ch.url || '').trim();
         const type = detectStreamType(cleanUrl, ch.type);
         updateMuteIcon(false);
         renderIframeStream(cleanUrl, type, true);
-        document.getElementById('current-status').textContent = "Recargando señal externa con audio...";
-      }
-      showControlsTemporarily();
-    };
-
-    window.setVolume = (val) => {
-      if (currentVideoEl) {
-        currentVideoEl.volume = Number(val);
-        currentVideoEl.muted = Number(val) === 0;
-        updateMuteIcon(currentVideoEl.muted);
       }
       showControlsTemporarily();
     };
 
     window.togglePiP = async () => {
       try {
-        if (!currentVideoEl) {
-          alert("Imagen en Imagen (PiP) está disponible en canales HLS (.m3u8).");
-          return;
-        }
+        if (!currentVideoEl) return;
         if (document.pictureInPictureElement) {
           await document.exitPictureInPicture();
         } else if (document.pictureInPictureEnabled && currentVideoEl.requestPictureInPicture) {
           await currentVideoEl.requestPictureInPicture();
-        } else {
-          alert("Tu navegador no soporta Imagen en Imagen para este reproductor.");
         }
-      } catch (err) {
-        alert("No se pudo activar Imagen en Imagen.");
-      }
-    };
-
-    window.triggerCast = async () => {
-      try {
-        if (currentVideoEl && currentVideoEl.remote && currentVideoEl.remote.prompt) {
-          await currentVideoEl.remote.prompt();
-          return;
-        }
-        if (window.CastContext) {
-          const ctx = window.CastContext.getInstance();
-          await ctx.requestSession();
-          return;
-        }
-        alert("Para enviar a Chromecast: usa el botón Cast de tu navegador (Chrome/Android) o 'Transmitir pantalla' del dispositivo.");
-      } catch (err) {
-        alert("No se detectó un dispositivo Chromecast disponible o fue cancelado.");
-      }
+      } catch (err) {}
     };
 
     window.toggleFullscreen = async () => {
@@ -797,9 +848,7 @@
             await screen.orientation.lock('landscape').catch(() => {});
           }
           showControlsTemporarily();
-        } catch (err) {
-          console.warn("Fullscreen no disponible:", err);
-        }
+        } catch (err) {}
       } else {
         try {
           if (screen.orientation && screen.orientation.unlock) {
@@ -811,12 +860,26 @@
       }
     };
 
+    // [MOD 1] En Android móvil, al mostrar el control para minimizar solo muestra el icono/flecha sin texto
     function syncFullscreenState() {
       const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
       const icon = document.getElementById('icon-fs');
       const label = document.getElementById('label-fs');
-      if (icon) icon.className = isFs ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
-      if (label) label.textContent = isFs ? 'Minimizar' : 'Completa';
+      if (icon) {
+        if (isFs && isAndroidMobile) {
+          icon.className = 'fa-solid fa-down-left-and-up-right-to-center';
+        } else {
+          icon.className = isFs ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
+        }
+      }
+      if (label) {
+        if (isFs && isAndroidMobile) {
+          label.classList.add('hidden');
+        } else {
+          label.textContent = isFs ? 'Minimizar' : 'Completa';
+          label.classList.toggle('hidden', isAndroidMobile);
+        }
+      }
       if (!isFs && screen.orientation && screen.orientation.unlock) {
         screen.orientation.unlock();
       }
